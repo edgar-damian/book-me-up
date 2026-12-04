@@ -15,6 +15,7 @@ from server.models.dashboard import (
     JoinRequest,
     JoinShop,
     MyAppointment,
+    MyBookingRequests,
     MyChair,
     MyService,
     MyTimeOff,
@@ -38,6 +39,7 @@ from server.supabase.dashboard import (
     answer_join_request,
     answer_request,
     create_shop,
+    get_booking_requests,
     get_chairs,
     get_join_requests,
     get_profile,
@@ -322,6 +324,34 @@ def read_week(chair_id: UUID, caller: Annotated[Caller, Depends(current_user)]):
     if week is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such chair")
     return week
+
+
+@router.get(
+    "/chairs/{chair_id}/booking-requests",
+    response_model=MyBookingRequests,
+    responses={
+        401: {"description": "Missing, invalid, or expired access token"},
+        404: {"description": "Not one of the caller's current chairs"},
+    },
+)
+def read_booking_requests(chair_id: UUID, caller: Annotated[Caller, Depends(current_user)]):
+    """
+    The caller's bookings at one of their chairs still waiting on an answer,
+    soonest first, whatever week they fall in, in the shop's time zone.
+    """
+    try:
+        requests = get_booking_requests(caller, chair_id)
+    except NotSignedIn:
+        raise _not_signed_in()
+    except DatabaseUnavailable:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable",
+        )
+
+    if requests is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such chair")
+    return requests
 
 
 @router.put(

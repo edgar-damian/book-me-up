@@ -488,6 +488,10 @@ to "fix" the duplication.
   from another tab or the sweeper, and repeating an answer returns the booking unchanged.
   `models/dashboard.Answer` is `ACCEPTED | REJECTED` only, narrower than `Status` for the
   same reason `BookingStatus` is.
+- The week covers seven days, but a request can be booked `maxAdvanceDays` ahead and its
+  hold runs out `holdExpiryHours` after it is sent. `GET /dashboard/chairs/{id}/booking-requests`
+  (`get_booking_requests()`) lists every `PENDING` booking at the chair whose time hasn't
+  come, whatever week it falls in, so none expires out of sight.
 - Client-initiated cancellation is refused inside `WorkerProfile.cancellationCutoffMin` of
   `startsAt`.
 

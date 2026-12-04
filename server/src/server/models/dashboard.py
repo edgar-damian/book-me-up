@@ -253,6 +253,16 @@ class MyWeek(BaseModel):
     days: list[MyDay]
 
 
+class MyBookingRequests(BaseModel):
+    """
+    The caller's bookings at one chair still waiting on an answer, soonest first,
+    whatever week they fall in, in the shop's time zone.
+    """
+
+    timezone: str
+    requests: list[MyAppointment]
+
+
 class Answer(StrEnum):
     """How a booking request or a join request is answered. Narrower than Status on purpose."""
 

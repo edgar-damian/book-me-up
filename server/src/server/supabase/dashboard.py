@@ -19,6 +19,7 @@ from server.models.dashboard import (
     CreateShop,
     JoinRequest,
     MyAppointment,
+    MyBookingRequests,
     MyChair,
     MyDay,
     MyService,
@@ -871,6 +872,67 @@ def get_week(caller: Caller, chair_id: UUID, *, now_utc: datetime | None = None)
             for day in days
         ],
     )
+
+
+def get_booking_requests(
+    caller: Caller, chair_id: UUID, *, now_utc: datetime | None = None
+) -> MyBookingRequests | None:
+    """
+    The caller's bookings at one of their chairs still waiting on an answer,
+    soonest first, read as the caller. Unlike the week there is no end date, so a
+    request booked weeks ahead is listed before its hold runs out. A request whose
+    time has already passed is left out.
+
+    Args:
+        - caller (Caller): from verify_token
+        - chair_id (UUID): a chair the caller holds or is waiting on
+        - now_utc (datetime | None): override for the current instant
+
+    Returns:
+        - MyBookingRequests: the PENDING bookings still to come, in start order
+        - None: chair_id isn't one of the caller's current chairs. Route turns this
+          into a 404.
+
+    Raises:
+        - NotSignedIn: PostgREST rejected the token
+        - DatabaseUnavailable: a query failed, a row didn't match MyAppointment, or
+          the shop's time zone can't be resolved
+    """
+    if now_utc is None:
+        now_utc = datetime.now(UTC)
+
+    with user_db(caller.access_token) as db:
+        mine = _load_chairs(db, caller)
+        chair = _held_chair(mine, chair_id)
+        if mine is None or chair is None:
+            logger.info("booking requests at a chair the caller doesn't hold: %s", chair_id)
+            return None
+
+        shop = chair.establishment
+        # Nothing here needs the zone, but a shop's times are only shown on its clock,
+        # so one that can't be resolved is the same outage it is for the week.
+        _zone_of(shop)
+
+        # The worker_id filter matters: appointment_read also shows an owner every
+        # booking at their shop.
+        resp = _run_as_user(
+            db.table("appointment")
+            .select(_APPOINTMENT_COLS)
+            .eq("worker_id", str(mine.id))
+            .eq("establishment_id", str(shop.id))
+            .eq("status", Status.PENDING)
+            .gt("starts_at", now_utc.isoformat())
+            .order("starts_at"),
+            "booking requests",
+        )
+
+    try:
+        requests = [MyAppointment.model_validate(r) for r in resp.data]
+    except ValidationError as exc:
+        logger.exception("booking requests failed validation")
+        raise DatabaseUnavailable("schema mismatch") from exc
+
+    return MyBookingRequests(timezone=shop.timezone, requests=requests)
 
 
 def answer_request(
