@@ -9,11 +9,9 @@ import {
   IconLink,
   IconMenuList,
   IconNote,
-  IconPiercing,
   IconPolish,
   IconScissors,
   IconShieldCheck,
-  IconTattoo,
   IconTimer,
   IconWaves,
 } from "../widgets/kit";
@@ -28,10 +26,10 @@ NOTE: Refine this later
 const HERO = {
   eyebrow: "For barbers, stylists, and artists who rent their chair",
   headline: "Stop booking clients in your DMs.",
-  body: "Share one link. Clients pick a time that's actually open, reminders go out on their own, and nobody double-books your chair.",
+  body: "Share one link. Clients request a time that's actually open, the request lands on your week, and nobody can double-book your chair.",
   primaryCta: { label: "Create my booking link", href: "/signup" },
   secondaryCta: { label: "See how it works", href: "#features" },
-  footnote: "Set up in 5 minutes from your phone. Clients book in two taps — no app, no account.",
+  footnote: "Clients pick a day and a time, then leave their name and number. No app or account needed.",
 };
 
 // TODO: this will be replaced by a screen shot of the working product 
@@ -52,8 +50,8 @@ const HERO_WIDGET_DAY = [
   },
   {
     time: "12:00 PM",
-    service: "Full set, gel",
-    price: "$60",
+    service: "Taper + beard trim",
+    price: "$45",
     status: "Accepted",
     chip: "text-status-accepted bg-status-accepted-tint",
   },
@@ -131,15 +129,13 @@ Builds a vertical stack of possible positions/roles the `Worker` is
 */
 const VERTICALS_HEADING = "Same setup, whatever's behind your chair.";
 const VERTICALS_BODY =
-  "Clippers, color, needles, or lashes — you're still one person with a link, a calendar, and a client who needs to show up on time.";
+  "Clippers, color, polish, or lashes — you're still one person with a link, a calendar, and a chair to fill.";
 
 const VERTICALS = [
   { label: "Barbering", Icon: IconScissors },
   { label: "Hair & color", Icon: IconWaves },
   { label: "Nails", Icon: IconPolish },
-  { label: "Tattoo", Icon: IconTattoo },
   { label: "Lashes & brows", Icon: IconLash },
-  { label: "Piercing", Icon: IconPiercing },
 ];
 
 const ACCENT_TILES = [
@@ -160,7 +156,7 @@ export function Verticals() {
 
         <Reveal
           stagger
-          className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
+          className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4"
         >
           {VERTICALS.map(({ label, Icon }, index) => (
             <div
