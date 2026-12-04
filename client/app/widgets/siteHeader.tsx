@@ -6,9 +6,7 @@ import { Container, Cta, Glyph, Spinner, Wordmark } from "~/widgets/kit";
 const NAV_LINKS = [
   { label: "Features", href: "/#features" },
   { label: "Who it's for", href: "/#verticals" },
-  { label: "Pricing", href: "/#pricing" },
-  { label: "Contact Us", href: "/#pricing" },
-  { label: "Free Trial", href: "/#pricing" },
+  { label: "Get Started", href: "/#get-started" },
 ];
 
 type NavItem = { label: string; href: string };

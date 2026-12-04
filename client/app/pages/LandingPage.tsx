@@ -2,18 +2,11 @@ import {
   Container,
   Cta,
   Reveal,
-  IconCalendar,
   IconCalendarOff,
-  IconCheck,
   IconLash,
-  IconLink,
-  IconMenuList,
-  IconNote,
-  IconPiercing,
   IconPolish,
   IconScissors,
   IconShieldCheck,
-  IconTattoo,
   IconTimer,
   IconWaves,
 } from "../widgets/kit";
@@ -28,10 +21,10 @@ NOTE: Refine this later
 const HERO = {
   eyebrow: "For barbers, stylists, and artists who rent their chair",
   headline: "Stop booking clients in your DMs.",
-  body: "Share one link. Clients pick a time that's actually open, reminders go out on their own, and nobody double-books your chair.",
+  body: "Share one link. Clients request a time that's actually open, the request lands on your week, and nobody can double-book your chair.",
   primaryCta: { label: "Create my booking link", href: "/signup" },
   secondaryCta: { label: "See how it works", href: "#features" },
-  footnote: "Set up in 5 minutes from your phone. Clients book in two taps — no app, no account.",
+  footnote: "Clients pick a day and a time, then leave their name and number. No app or account needed.",
 };
 
 // TODO: this will be replaced by a screen shot of the working product 
@@ -52,8 +45,8 @@ const HERO_WIDGET_DAY = [
   },
   {
     time: "12:00 PM",
-    service: "Full set, gel",
-    price: "$60",
+    service: "Taper + beard trim",
+    price: "$45",
     status: "Accepted",
     chip: "text-status-accepted bg-status-accepted-tint",
   },
@@ -131,15 +124,13 @@ Builds a vertical stack of possible positions/roles the `Worker` is
 */
 const VERTICALS_HEADING = "Same setup, whatever's behind your chair.";
 const VERTICALS_BODY =
-  "Clippers, color, needles, or lashes — you're still one person with a link, a calendar, and a client who needs to show up on time.";
+  "Clippers, color, polish, or lashes — you're still one person with a link, a calendar, and a chair to fill.";
 
 const VERTICALS = [
   { label: "Barbering", Icon: IconScissors },
   { label: "Hair & color", Icon: IconWaves },
   { label: "Nails", Icon: IconPolish },
-  { label: "Tattoo", Icon: IconTattoo },
   { label: "Lashes & brows", Icon: IconLash },
-  { label: "Piercing", Icon: IconPiercing },
 ];
 
 const ACCENT_TILES = [
@@ -160,7 +151,7 @@ export function Verticals() {
 
         <Reveal
           stagger
-          className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6"
+          className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4"
         >
           {VERTICALS.map(({ label, Icon }, index) => (
             <div
@@ -184,192 +175,63 @@ export function Verticals() {
 }
 
 
-// TODO: whole section has to go. its all bad, should be replaced with screen shots
-// look for `END OF NOTE`
-const FEATURES_HEADING = "Everything a chair needs, nothing it doesn't.";
+/*
+How it works: the three steps from signing up to taking bookings, so a new
+visitor can see how they'd get started. Text only; real screenshots can come
+back here later.
+*/
+const HOW_IT_WORKS_HEADING = "How it works";
 
-function VignetteSchedule() {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-body-sm text-ink">Skin fade</span>
-          <span className="text-caption text-ink-muted">9:00 – 9:30</span>
-        </div>
-      </div>
-      <div className="rounded-lg border border-dashed border-hairline bg-surface-sunken p-3">
-        <span className="text-caption text-ink-muted">
-          10 min buffer · not bookable
-        </span>
-      </div>
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-body-sm text-ink">Beard trim</span>
-          <span className="text-caption text-ink-muted">9:40 – 10:00</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function VignetteServices() {
-  const services = [
-    { name: "Skin fade", meta: "30 min", price: "$35" },
-    { name: "Beard trim + line up", meta: "20 min", price: "$25" },
-    { name: "Full set, gel", meta: "60 min", price: "$60" },
-  ];
-  return (
-    <ul className="flex flex-col gap-2">
-      {services.map((service) => (
-        <li
-          key={service.name}
-          className="flex items-baseline justify-between gap-3 rounded-lg border border-hairline bg-surface p-3"
-        >
-          <span className="text-body-sm text-ink">{service.name}</span>
-          <span className="flex shrink-0 items-baseline gap-3">
-            <span className="text-caption text-ink-muted">{service.meta}</span>
-            <span className="text-body-sm text-ink-secondary">
-              {service.price}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function VignetteLink() {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <p className="text-eyebrow uppercase text-ink-muted">
-          Your booking link
-        </p>
-        <p className="mt-1 truncate text-body-sm text-primary-text">
-          book-me-up.app/marcus
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {["Instagram bio", "Text it", "QR on the mirror"].map((place) => (
-          <span
-            key={place}
-            className="rounded-pill border border-hairline bg-surface px-2 py-1 text-eyebrow text-ink-secondary"
-          >
-            {place}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function VignetteClient() {
-  return (
-    <div className="rounded-lg border border-hairline bg-surface p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-body-sm text-ink">Marcus D.</span>
-        <span className="text-caption text-ink-muted">(555) 014-2288</span>
-      </div>
-      <p className="mt-2 text-body-sm text-ink-secondary">
-        Prefers a 2 on the sides. Reacts to the blue clipper spray — use the
-        other one.
-      </p>
-      <p className="mt-3 text-eyebrow uppercase text-ink-muted">
-        Private to you
-      </p>
-    </div>
-  );
-}
-
-const FEATURE_ROWS = [
+const STEPS = [
   {
-    Icon: IconCalendar,
-    title: "A calendar that stays honest",
-    body: "Set your hours per shop and your buffer per service. Bookings collide against the buffer, not just the appointment, so back-to-back never means back-to-back.",
-    points: [
-      "Different hours at every shop you work",
-      "Time off blocks you everywhere at once",
-      "Pending holds still occupy the slot",
-    ],
-    Vignette: VignetteSchedule,
+    title: "Set up",
+    body: "Sign up, then join the shop you work at or create your own. Add your hours for each day, with a break if you take one, and the services you offer with their length and price.",
   },
   {
-    Icon: IconMenuList,
-    title: "Your menu travels with you",
-    body: "Services, prices and durations belong to you, not to the shop. Work two chairs and the list is identical at both — change it once.",
-    points: [
-      "One service list across every shop",
-      "Prices are captured at booking time",
-      "Editing a service never rewrites a past quote",
-    ],
-    Vignette: VignetteServices,
+    title: "Share your link",
+    body: "You get your own booking page with your services, prices and bio. Put the link in your bio, and clients pick from the times you're free. They only ever see real openings, and they don't need an account.",
   },
   {
-    Icon: IconLink,
-    title: "One link, everywhere you already are",
-    body: "Put it in your Instagram bio, text it, tape a QR to the mirror. Clients pick a time from what you're actually free for. No app, no account.",
-    points: [
-      "Guests can book without signing up",
-      "Only real openings are ever shown",
-      "Confirmations and reminders send themselves",
-    ],
-    Vignette: VignetteLink,
-  },
-  {
-    Icon: IconNote,
-    title: "Remember every head in your chair",
-    body: "Keep notes on what you did last time and what to avoid. They stay yours — clients never see a word of it.",
-    points: [
-      "Notes are private to you, always",
-      "History follows the client, not the shop",
-      "Repeat clients rebook in a couple of taps",
-    ],
-    Vignette: VignetteClient,
+    title: "Answer requests",
+    body: "New requests show up on your dashboard marked as pending, with the client's name, service and price. Accept or reject them, and your week fills in with the bookings you've accepted.",
   },
 ];
 
-export function FeatureRows() {
+export function HowItWorks() {
   return (
     <section id="features" className="py-16 md:py-24 lg:py-32">
       <Container>
         <h2 className="max-w-2xl font-display text-heading-1 text-ink">
-          {FEATURES_HEADING}
+          {HOW_IT_WORKS_HEADING}
         </h2>
 
-        <div className="mt-12 flex flex-col gap-16 md:gap-24">
-          {FEATURE_ROWS.map(({ Icon, title, body, points, Vignette }, index) => (
-            <Reveal
-              key={title}
-              from={index % 2 === 1 ? "right" : "left"}
-              className="grid items-center gap-8 md:grid-cols-2 md:gap-12"
-            >
-              <div className={index % 2 === 1 ? "md:order-2" : undefined}>
-                <span className="grid size-11 place-items-center rounded-lg border border-hairline bg-surface text-ink-secondary">
-                  <Icon />
-                </span>
-                <h3 className="mt-4 text-heading-2 text-ink">{title}</h3>
-                <p className="mt-3 text-body-md text-ink-secondary">{body}</p>
-                <ul className="mt-4 flex flex-col gap-2">
-                  {points.map((point) => (
-                    <li key={point} className="flex gap-3 text-body-sm text-ink-muted">
-                      <IconCheck className="mt-0.5 size-4 shrink-0 text-primary-text" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
+        {/* A timeline: each number sits on a hairline that runs down to the
+            next one, so the steps read in order. */}
+        <Reveal stagger className="mt-12 flex max-w-2xl flex-col">
+          {STEPS.map(({ title, body }, index) => {
+            const last = index === STEPS.length - 1;
+            return (
+              <div key={title} className="flex gap-4 md:gap-6">
+                <div className="flex flex-col items-center">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-pill border border-hairline bg-surface text-title text-ink">
+                    {index + 1}
+                  </span>
+                  {!last && (
+                    <span aria-hidden="true" className="my-2 w-px flex-1 bg-hairline" />
+                  )}
+                </div>
+                <div className={last ? "pt-1.5" : "pt-1.5 pb-10"}>
+                  <h3 className="text-heading-3 text-ink">{title}</h3>
+                  <p className="mt-2 text-body-sm text-ink-muted">{body}</p>
+                </div>
               </div>
-
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-6">
-                <Vignette />
-              </div>
-            </Reveal>
-          ))}
-        </div>
+            );
+          })}
+        </Reveal>
       </Container>
     </section>
   );
 }
-// END OF NOTE
 
 /*
 List off some capabilities
@@ -380,18 +242,18 @@ const CAPABILITIES_HEADING = "You make the rules. Your link enforces them.";
 const CAPABILITIES = [
   {
     Icon: IconShieldCheck,
-    title: "Approve every client, or none of them",
-    body: "Screen each request one by one if you're picky, or let the book fill itself while you work. Flip it whenever you feel like it.",
+    title: "You approve every booking",
+    body: "Requests land on your week as pending. Accept or reject from your phone, and the slot stays held while you decide.",
   },
   {
     Icon: IconCalendarOff,
     title: "Close the book whenever you want",
-    body: "Block an hour, an afternoon, or all of August. You go dark everywhere you work at once — no updating three calendars.",
+    body: "Block a day, a long weekend, or a whole month. You control your schedule.",
   },
   {
     Icon: IconTimer,
-    title: "Nobody books you back-to-back",
-    body: "Set breathing room between clients, cap how many you take in a day, and shut off last-minute requests before they land.",
+    title: "No double-booking. Period.",
+    body: "Once a time's taken, it's gone from your link. Even requests you haven't answered yet hold their spot.",
   },
 ];
 
@@ -423,137 +285,21 @@ export function Capabilities() {
 }
 
 
-/* 
-Pricing section
+/*
+CTA band
 */
 
-const PRICING_HEADING = "Everyone pays for their own chair. Bring friends and it gets cheaper.";
-const PRICING_NOTE =
-  "Early pricing while we're getting off the ground. No setup fee, no contract, cancel whenever.";
-
-const PRICING_PLANS = [
-  {
-    name: "Solo",
-    price: "$20",
-    cadence: "per month",
-    blurb: "You, your book, your clients.",
-    features: [
-      "Your own booking link",
-      "Unlimited services and appointments",
-      "Automatic reminders",
-      "Client notes and history",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: false,
-  },
-  {
-    name: "Shop",
-    price: "$15",
-    cadence: "per person, per month",
-    blurb: "Same setup, $5 off each, when 3+ of you work the same shop.",
-    features: [
-      "Everything in Solo, for each person",
-      "Everyone keeps their own link and calendar",
-      "Optional shop page that lists all of you",
-      "Owner view across the floor, if you want one",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: true,
-  },
-  {
-    name: "Yearly",
-    price: "$150",
-    cadence: "per person, per year",
-    blurb: "Pay once, skip the monthly bill.",
-    features: [
-      "Everything above, billed once a year",
-      "Cheaper than 12 months either way",
-      "Solo or shop, same yearly price",
-      "One less thing to think about",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: false,
-  },
-];
-
-export function Pricing() {
-  return (
-    <section id="pricing" className="py-16 md:py-24 lg:py-32">
-      <Container>
-        <div className="max-w-2xl">
-          <h2 className="font-display text-heading-1 text-ink">
-            {PRICING_HEADING}
-          </h2>
-          <p className="mt-3 text-body-md text-ink-muted">{PRICING_NOTE}</p>
-        </div>
-
-        <Reveal stagger className="mt-12 grid items-start gap-4 md:grid-cols-3">
-          {PRICING_PLANS.map((plan) => (
-            <div
-              key={plan.name}
-              className={`flex flex-col rounded-xl bg-surface p-6 ${
-                plan.recommended
-                  ? "shadow-soft md:-my-4 md:py-10"
-                  : "border border-hairline"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-heading-3 text-ink">{plan.name}</h3>
-                {plan.recommended && (
-                  <span className="rounded-pill bg-primary px-2 py-1 text-eyebrow text-on-primary">
-                    Recommended
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-1 text-body-sm text-ink-muted">{plan.blurb}</p>
-
-              <p className="mt-6 font-display text-heading-1 text-ink">
-                {plan.price}
-              </p>
-              <p className="text-caption text-ink-muted">{plan.cadence}</p>
-
-              <ul className="mt-6 flex flex-1 flex-col gap-2">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex gap-3 text-body-sm text-ink-secondary"
-                  >
-                    <IconCheck className="mt-0.5 size-4 shrink-0 text-primary-text" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Cta
-                href={plan.cta.href}
-                variant={plan.recommended ? "primary" : "secondary"}
-                className="mt-8"
-              >
-                {plan.cta.label}
-              </Cta>
-            </div>
-          ))}
-        </Reveal>
-      </Container>
-    </section>
-  );
-}
-
-/* 
-CTA band, currently shows a 3 month promotion
-*/
-
+// { label: "See what works today", href: "#early-access" }.
 const CTA_BAND = {
-  heading: "Set it up tonight. Take bookings tomorrow.",
-  body: "Your first 3 months are free while early pricing lasts. No setup fee, no contract, cancel whenever.",
-  primary: { label: "Start my 3 free months", href: "/signup" },
-  secondary: { label: "See what it costs after", href: "#pricing" },
+  heading: "Set it up tonight. Share your link tomorrow.",
+  body: "Free, start to finish. No card needed.",
+  primary: { label: "Create my booking link", href: "/signup" },
+  secondary: { label: "See how it works", href: "#features" },
 };
 
 export function CtaBand() {
   return (
-    <section className="py-16 md:py-24 lg:py-32">
+    <section id="get-started" className="py-16 md:py-24 lg:py-32">
       <Container>
         <Reveal className="rounded-2xl bg-deep px-6 py-16 text-center md:px-12 md:py-24">
           <h2 className="mx-auto max-w-2xl font-display text-heading-1 text-on-deep">
@@ -589,9 +335,8 @@ export default function LandingPage() {
       <main>
         <Hero />
         <Verticals />
-        <FeatureRows />
+        <HowItWorks />
         <Capabilities />
-        <Pricing />
         <CtaBand />
       </main>
       <CompanyFooter />
