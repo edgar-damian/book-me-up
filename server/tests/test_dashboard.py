@@ -933,14 +933,22 @@ def at_krusty(day, clock):
 
 def booking(starts_at, status="ACCEPTED", **row):
     """One appointment row as the week reads it."""
+    ends_at = datetime.fromisoformat(starts_at) + timedelta(minutes=45)
     return {
         "id": "00000007-0000-4000-8000-000000000001",
         "starts_at": starts_at,
+        "ends_at": ends_at.isoformat(),
         "duration_min": 45,
+        "buffer_after_min": 10,
         "client_name": "Pearl Krabs",
+        "client_phone": "+16925552001",
+        "client_email": None,
+        "client_notes": None,
         "service_title": "The Bubble Fade",
         "price_cents": 2500,
         "status": status,
+        "hold_expires_at": None,
+        "created_at": "2026-10-28T19:00:00+00:00",
     } | row
 
 
@@ -1031,7 +1039,7 @@ def test_a_day_with_hours_is_off_only_when_time_off_covers_them(db, week, stretc
     assert days[TUE_3] is False
 
 
-def test_week_sends_only_what_a_row_shows(client, db, week):
+def test_week_sends_what_a_row_and_its_card_show(client, db, week):
     db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True, days=[MONDAY])))
     soon = (datetime.now(UTC) + timedelta(hours=1)).replace(microsecond=0)
     week.bookings.execute.return_value = rows(
@@ -1045,17 +1053,14 @@ def test_week_sends_only_what_a_row_shows(client, db, week):
     assert body["timezone"] == "Pacific/Kwajalein"
     assert len(body["days"]) == 7
     [listed] = [a for d in body["days"] for a in d["appointments"]]
-    assert set(listed) == {
-        "id",
-        "starts_at",
-        "duration_min",
-        "client_name",
-        "service_title",
-        "price_cents",
-        "status",
-    }
+    assert set(listed) == ROW_KEYS
     assert datetime.fromisoformat(listed["starts_at"]) == soon
     assert listed["status"] == "PENDING"
+    assert (listed["client_phone"], listed["client_email"], listed["client_notes"]) == (
+        "+16925552003",
+        None,
+        "Meow.",
+    )
 
 
 @pytest.mark.parametrize(
@@ -1101,7 +1106,10 @@ def test_week_at_a_shop_with_an_unknown_time_zone_is_503(client, db, week):
 
 
 APPOINTMENT_ID = "00000007-0000-4000-8000-000000000001"
-ROW_COLS = "id, starts_at, duration_min, client_name, service_title, price_cents, status"
+ROW_COLS = (
+    "id, starts_at, ends_at, duration_min, buffer_after_min, client_name, client_phone, "
+    "client_email, client_notes, service_title, price_cents, status, hold_expires_at, created_at"
+)
 ROW_KEYS = set(ROW_COLS.split(", "))
 
 
@@ -1159,7 +1167,7 @@ def test_rejecting_also_says_the_worker_did_it_and_when(db, answer):
     )
 
 
-def test_answer_sends_only_what_a_row_shows(client, db, answer):
+def test_answer_sends_what_a_row_and_its_card_show(client, db, answer):
     answer.updated.execute.return_value = rows(
         booking(at_krusty(MON_2, "09:00"), client_phone="+16925552003", client_notes="Meow.")
     )

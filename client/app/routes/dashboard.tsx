@@ -87,7 +87,15 @@ export async function loader({ request }: Route.LoaderArgs) {
     apiGet<JoinRequest[]>(request, token, "/dashboard/join-requests"),
   ]);
   return data(
-    { editing, inbox: params.has("inbox"), chairs, chair, week, requests: requests ?? [] },
+    {
+      editing,
+      inbox: params.has("inbox"),
+      booking: params.get("booking"),
+      chairs,
+      chair,
+      week,
+      requests: requests ?? [],
+    },
     headers ? { headers } : undefined,
   );
 }
@@ -160,6 +168,7 @@ export default function DashboardRoute({ loaderData, actionData }: Route.Compone
       requests={loaderData.requests}
       editing={loaderData.editing}
       inbox={loaderData.inbox}
+      booking={loaderData.booking}
       error={actionData?.error ?? null}
       conflicts={actionData?.conflicts ?? null}
     />

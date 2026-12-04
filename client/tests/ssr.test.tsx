@@ -198,6 +198,7 @@ describe("server rendering", () => {
             week={null}
             requests={[]}
             inbox={false}
+            booking={null}
             editing={{ edit: "schedule", chairs: [chair], chair }}
             error={null}
             conflicts={null}
@@ -211,28 +212,36 @@ describe("server rendering", () => {
     expect(html).toContain('form="worker-hours"');
   });
 
+  const week = {
+    timezone: "Pacific/Kwajalein",
+    days: [
+      {
+        day: "2026-10-31",
+        day_off: false,
+        appointments: [
+          {
+            id: "00000007-0000-4000-8000-000000000001",
+            // 9:00 on Saturday morning in Kwajalein, still Friday in UTC.
+            starts_at: "2026-10-30T21:00:00Z",
+            ends_at: "2026-10-30T21:45:00Z",
+            duration_min: 45,
+            buffer_after_min: 10,
+            client_name: "Pearl Krabs",
+            client_phone: "+16925552001",
+            client_email: null,
+            client_notes: "Fade on the sides",
+            service_title: "The Bubble Fade",
+            price_cents: 2500,
+            status: "PENDING" as const,
+            hold_expires_at: "2026-10-31T09:00:00Z",
+            created_at: "2026-10-29T21:00:00Z",
+          },
+        ],
+      },
+    ],
+  };
+
   it("renders the week on the shop's clock without a browser", () => {
-    const week = {
-      timezone: "Pacific/Kwajalein",
-      days: [
-        {
-          day: "2026-10-31",
-          day_off: false,
-          appointments: [
-            {
-              id: "00000007-0000-4000-8000-000000000001",
-              // 9:00 on Saturday morning in Kwajalein, still Friday in UTC.
-              starts_at: "2026-10-30T21:00:00Z",
-              duration_min: 45,
-              client_name: "Pearl Krabs",
-              service_title: "The Bubble Fade",
-              price_cents: 2500,
-              status: "PENDING" as const,
-            },
-          ],
-        },
-      ],
-    };
     const Stub = createRoutesStub([
       {
         path: "/dashboard",
@@ -243,6 +252,7 @@ describe("server rendering", () => {
             week={week}
             requests={[]}
             inbox={false}
+            booking={null}
             editing={null}
             error={null}
             conflicts={null}
@@ -255,6 +265,34 @@ describe("server rendering", () => {
     expect(html).toContain("Saturday, October 31");
     expect(html).toMatch(/>9:00\sAM</);
     expect(html).toContain("Pearl Krabs");
+  });
+
+  it("renders a booking's card on the shop's clock without a browser", () => {
+    const [pearl] = week.days[0].appointments;
+    const Stub = createRoutesStub([
+      {
+        path: "/dashboard",
+        Component: () => (
+          <Dashboard
+            chairs={[chair]}
+            chair={chair}
+            week={week}
+            requests={[]}
+            inbox={false}
+            booking={pearl.id}
+            editing={null}
+            error={null}
+            conflicts={null}
+          />
+        ),
+      },
+    ]);
+    const html = renderToString(<Stub initialEntries={[`/dashboard?booking=${pearl.id}`]} />);
+
+    expect(html).toContain("<dialog");
+    expect(html).toContain('href="tel:+16925552001"');
+    expect(html).toContain("Fade on the sides");
+    expect(html).toMatch(/9:00\sAM – 9:45\sAM/);
   });
 
   const timeOff = {
@@ -288,6 +326,7 @@ describe("server rendering", () => {
             week={null}
             requests={[]}
             inbox={false}
+            booking={null}
             editing={{ edit: "time-off", chair, timeOff }}
             error={null}
             conflicts={null}
@@ -312,6 +351,7 @@ describe("server rendering", () => {
             week={null}
             requests={[]}
             inbox={false}
+            booking={null}
             editing={{ edit: "time-off", chair, timeOff }}
             error={null}
             conflicts={timeOff.conflicts}
@@ -354,6 +394,7 @@ describe("server rendering", () => {
             week={null}
             requests={requests}
             inbox
+            booking={null}
             editing={null}
             error={null}
             conflicts={null}

@@ -285,6 +285,12 @@ export function toE164(raw: string) {
   return /^[1-9]\d{1,14}$/.test(full) ? `+${full}` : null;
 }
 
+/** A US number as (692) 555-0102. Other countries stay in E.164. */
+export function displayPhone(e164: string) {
+  const us = e164.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
+  return us ? `(${us[1]}) ${us[2]}-${us[3]}` : e164;
+}
+
 /** Cents from a typed price like "35", "35.5" or "$1,200.00". null when it isn't one. */
 export function toCents(raw: string) {
   const plain = raw.trim().replace(/^\$\s*/, "").replace(/,/g, "");
@@ -515,6 +521,13 @@ export const IconUser = (p: GlyphProps) => (
 export const IconCheck = (p: GlyphProps) => (
   <Glyph {...p}>
     <path d="m4.5 12.5 5 5 10-11" />
+  </Glyph>
+);
+
+export const IconCopy = (p: GlyphProps) => (
+  <Glyph {...p}>
+    <rect x="8.5" y="8.5" width="12" height="12" rx="2.5" />
+    <path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" />
   </Glyph>
 );
 

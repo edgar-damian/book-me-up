@@ -73,35 +73,64 @@ const booking = (id: number, fields: Omit<MyAppointment, "id">): MyAppointment =
 });
 const DANIEL = booking(1, {
   starts_at: "2026-10-30T16:00:00Z", // 9:00 AM in Los Angeles
+  ends_at: "2026-10-30T16:45:00Z",
   duration_min: 45,
+  buffer_after_min: 10,
   client_name: "Daniel Kim",
+  client_phone: "+13105550101",
+  client_email: "daniel@example.com",
+  client_notes: `"skin fade" or "low taper", keep the length on top`,
   service_title: "Skin fade",
   price_cents: 3500,
   status: "ACCEPTED",
+  hold_expires_at: null,
+  created_at: "2026-10-28T22:15:00Z", // 3:15 PM
 });
+/** Booked without an email or notes. */
 const CHRIS = booking(2, {
   starts_at: "2026-10-30T17:00:00Z", // 10:00 AM
+  ends_at: "2026-10-30T18:00:00Z",
   duration_min: 60,
+  buffer_after_min: 0,
   client_name: "Chris Alvarez",
+  client_phone: "+447700900123",
+  client_email: null,
+  client_notes: null,
   service_title: "Haircut + beard trim",
   price_cents: 5000,
   status: "PENDING",
+  hold_expires_at: "2026-10-30T15:30:00Z", // 8:30 AM
+  created_at: "2026-10-29T15:30:00Z",
 });
 const SAM = booking(3, {
   starts_at: "2026-10-30T20:00:00Z", // 1:00 PM
+  ends_at: "2026-10-30T20:45:00Z",
   duration_min: 45,
+  buffer_after_min: 10,
   client_name: "Sam Whitaker",
+  client_phone: "+13105550103",
+  client_email: null,
+  client_notes: null,
   service_title: "Hot towel shave",
   price_cents: 4500,
   status: "REJECTED",
+  hold_expires_at: null,
+  created_at: "2026-10-27T18:00:00Z",
 });
 const ETHAN = booking(4, {
   starts_at: "2026-11-02T17:30:00Z", // 9:30 AM, after the clocks go back
+  ends_at: "2026-11-02T17:50:00Z",
   duration_min: 20,
+  buffer_after_min: 5,
   client_name: "Ethan Brooks",
+  client_phone: "+13105550104",
+  client_email: "ethan@example.com",
+  client_notes: null,
   service_title: "Buzz cut",
   price_cents: 2500,
   status: "PENDING",
+  hold_expires_at: "2026-11-01T18:00:00Z",
+  created_at: "2026-10-31T18:00:00Z",
 });
 const day = (date: string, appointments: MyAppointment[] = [], day_off = false): MyDay => ({
   day: date,
@@ -262,6 +291,7 @@ describe("dashboard loader", () => {
     expect(result.data).toEqual({
       editing: null,
       inbox: false,
+      booking: null,
       chairs: [WAITING, JOINED],
       chair: JOINED,
       week: WEEK,
@@ -338,6 +368,20 @@ describe("dashboard loader", () => {
     const result = await load(await cookie(3600), `?inbox&chair=${FADE_LAB.id}`);
 
     expect(result.data).toMatchObject({ inbox: true, chair: FADE_LAB, requests: [SQUIDWARD] });
+  });
+
+  it("opens a booking's card for ?booking=, from the week it already has", async () => {
+    const fetchMock = stubApi({
+      "/auth/me": { status: 200, body: ME },
+      "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
+      [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
+      ...NO_REQUESTS,
+    });
+
+    const result = await load(await cookie(3600), `?booking=${CHRIS.id}&chair=${FADE_LAB.id}`);
+
+    expect(result.data).toMatchObject({ booking: CHRIS.id, chair: FADE_LAB, week: WEEK });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("logs the visitor out when the API rejects the token for the inbox", async () => {
@@ -948,6 +992,7 @@ describe("dashboard page", () => {
           return {
             editing: editingAt(request.url, chairs, timeOff, services),
             inbox: params.has("inbox"),
+            booking: params.get("booking"),
             chairs,
             chair,
             week: chair && current,
@@ -1218,6 +1263,98 @@ describe("dashboard page", () => {
     expect(await within(accept).findByRole("status", { name: "Accepting…" })).toBeInTheDocument();
     expect(accept).toHaveAttribute("aria-busy", "true");
     expect(within(today).getByRole("button", { name: /^Reject Chris Alvarez/ })).toBeDisabled();
+  });
+
+  it("opens a booking's card from its row, with how to reach the client", async () => {
+    const { user } = renderPage();
+
+    await user.click(await screen.findByRole("link", { name: /^View Daniel Kim at 9:00\sAM$/ }));
+
+    const sheet = within(await opened("Daniel Kim"));
+    expect(sheet.getByText("Accepted")).toBeInTheDocument();
+    expect(sheet.getByRole("link", { name: "(310) 555-0101" })).toHaveAttribute("href", "tel:+13105550101");
+    expect(sheet.getByRole("link", { name: "daniel@example.com" })).toHaveAttribute(
+      "href",
+      "mailto:daniel@example.com",
+    );
+    expect(sheet.getByText(`"skin fade" or "low taper", keep the length on top`)).toBeInTheDocument();
+    expect(sheet.getByText("Friday, October 30")).toBeInTheDocument();
+    expect(sheet.getByText(/^9:00\sAM – 9:45\sAM$/)).toBeInTheDocument();
+    expect(sheet.getByText("Skin fade")).toBeInTheDocument();
+    expect(sheet.getByText("45 min")).toBeInTheDocument();
+    expect(sheet.getByText("10 min")).toBeInTheDocument();
+    expect(sheet.getByText("$35.00")).toBeInTheDocument();
+    expect(sheet.getByText(/^Oct 28, 3:15\sPM$/)).toBeInTheDocument();
+    expect(sheet.queryByText("Request expires")).not.toBeInTheDocument();
+  });
+
+  it("copies the client's phone and email from the card", async () => {
+    const { user } = renderPage(`/dashboard?booking=${DANIEL.id}`);
+    const sheet = within(await opened("Daniel Kim"));
+
+    await user.click(sheet.getByRole("button", { name: "Copy phone number" }));
+    expect(await navigator.clipboard.readText()).toBe("(310) 555-0101");
+    expect(sheet.getAllByRole("status").map((s) => s.textContent)).toEqual(["Copied", ""]);
+
+    await user.click(sheet.getByRole("button", { name: "Copy email" }));
+    expect(await navigator.clipboard.readText()).toBe("daniel@example.com");
+    expect(sheet.getAllByRole("status")[1]).toHaveTextContent("Copied");
+  });
+
+  it("ends the card with a primary Done and no Call", async () => {
+    renderPage(`/dashboard?booking=${DANIEL.id}`);
+
+    const sheet = within(await opened("Daniel Kim"));
+    expect(sheet.getByRole("button", { name: "Done" })).toHaveClass("bg-primary");
+    expect(sheet.queryByRole("link", { name: /^Call/ })).not.toBeInTheDocument();
+  });
+
+  it("says Not provided for what the client skipped, and when a request expires", async () => {
+    renderPage(`/dashboard?booking=${CHRIS.id}`);
+
+    const sheet = within(await opened("Chris Alvarez"));
+    expect(sheet.getAllByText("Not provided")).toHaveLength(2);
+    expect(sheet.getByRole("button", { name: "Copy phone number" })).toBeInTheDocument();
+    expect(sheet.queryByRole("button", { name: "Copy email" })).not.toBeInTheDocument();
+    expect(sheet.getByRole("link", { name: "+447700900123" })).toHaveAttribute("href", "tel:+447700900123");
+    expect(sheet.getByText("None")).toBeInTheDocument();
+    expect(sheet.getByText("Request expires")).toBeInTheDocument();
+    expect(sheet.getByText(/^Oct 30, 8:30\sAM$/)).toBeInTheDocument();
+    expect(sheet.queryByRole("button", { name: /^(Accept|Reject)/ })).not.toBeInTheDocument();
+  });
+
+  it("links each row to its card at the shop showing, and closes the card on Done", async () => {
+    const { user } = renderPage(`/dashboard?chair=${FADE_LAB.id}`, { chairs: [JOINED, FADE_LAB] });
+    const row = await screen.findByRole("link", { name: /^View Ethan Brooks/ });
+    expect(row).toHaveAttribute("href", `/dashboard?booking=${ETHAN.id}&chair=${FADE_LAB.id}`);
+
+    await user.click(row);
+    const sheet = await opened("Ethan Brooks");
+    await user.click(within(sheet).getByRole("button", { name: "Done" }));
+
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+    const shops = screen.getByRole("navigation", { name: "Shops" });
+    expect(within(shops).getByRole("link", { name: "Fade Lab" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("answers from the row without opening its card", async () => {
+    const { user, posted } = renderPage();
+    const today = await card("Today");
+
+    await user.click(within(today).getByRole("button", { name: /^Accept Chris Alvarez/ }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(screen.queryByRole("dialog", { name: "Chris Alvarez" })).not.toBeInTheDocument();
+  });
+
+  it("opens no card for a booking no longer in the week", async () => {
+    renderPage("/dashboard?booking=00000007-0000-4000-8000-000000000009");
+
+    await screen.findByRole("heading", { level: 1, name: "Upcoming appointments" });
+    // The site menu is a dialog too, so only it is left.
+    expect(screen.getAllByRole("dialog", { hidden: true }).map((d) => d.getAttribute("aria-label"))).toEqual([
+      "Menu",
+    ]);
   });
 
   it("says when a day has nothing booked yet, and when it's a day off", async () => {

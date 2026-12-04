@@ -3,6 +3,7 @@ import { Container, IconInbox } from "~/widgets/kit";
 import { SiteHeader } from "~/widgets/siteHeader";
 import { CompanyFooter } from "~/widgets/companyFooter";
 import { EditDialog, type Editing } from "~/widgets/Dashboard/editDialog";
+import { BookingCard } from "~/widgets/Dashboard/bookingCard";
 import { Inbox } from "~/widgets/Dashboard/inbox";
 import { ShopSwitcher } from "~/widgets/Dashboard/shopSwitcher";
 import { UpcomingWeek } from "~/widgets/Dashboard/appointments";
@@ -20,18 +21,22 @@ type Props = {
   editing: Editing | null;
   /** True while the inbox is open, from ?inbox. */
   inbox: boolean;
+  /** The booking whose card is open, from ?booking=. */
+  booking: string | null;
   /** Why the last save was refused. */
   error: string | null;
   /** The bookings that time off just saved falls on. */
   conflicts: TimeOffConflict[] | null;
 };
 
-export function Dashboard({ chairs, chair, week, requests, editing, inbox, error, conflicts }: Props) {
+export function Dashboard({ chairs, chair, week, requests, editing, inbox, booking, error, conflicts }: Props) {
   // formMethod stays "POST" through the redirect that closes the dialog.
   const busy = useNavigation().formMethod === "POST";
   const shops = chairs.filter((c) => c.is_active);
   const waiting = chairs.find((c) => !c.is_active && !c.declined_at);
   const unanswered = requests.length;
+  // A booking no longer in the week, such as one cancelled since, opens nothing.
+  const opened = booking ? week?.days.flatMap((d) => d.appointments).find((a) => a.id === booking) : undefined;
 
   return (
     <div className="overflow-x-clip bg-canvas-soft text-ink">
@@ -63,8 +68,8 @@ export function Dashboard({ chairs, chair, week, requests, editing, inbox, error
                   )}
                 </Link>
               </div>
-              {week ? (
-                <UpcomingWeek week={week} />
+              {week && chair ? (
+                <UpcomingWeek week={week} chairId={chair.id} />
               ) : (
                 <p className="mt-1 text-body-sm text-ink-secondary">
                   We're waiting for {waiting?.shop.name ?? "your shop"} to approve you.
@@ -77,6 +82,7 @@ export function Dashboard({ chairs, chair, week, requests, editing, inbox, error
       <CompanyFooter />
       {editing && <EditDialog editing={editing} error={error} conflicts={conflicts} busy={busy} />}
       {inbox && <Inbox requests={requests} />}
+      {opened && week && <BookingCard appointment={opened} timezone={week.timezone} />}
     </div>
   );
 }

@@ -334,6 +334,12 @@ put. A refused answer goes back without an error status, because React Router sk
 reloading the loaders after an action status of 400 or more, and the row should show what
 became of the booking.
 
+`?booking=` opens one booking's card (`widgets/Dashboard/bookingCard.tsx`), read from the
+week the loader already has, so `MyAppointment` carries the client's phone, email, and
+notes on every row. Each row's client name links there with `?chair=`, stretched over the
+row so the whole row is the target; the Accept/Reject form sits above that link rather
+than inside it.
+
 `?inbox` opens the inbox: the requests to join the shops the worker owns, in the same
 `Sheet` (`widgets/Dashboard/sheet.tsx`) as the edit dialog. Accept and Decline post from
 each row through a fetcher, answered with data the same way. The reload drops an answered

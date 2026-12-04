@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Container, Reveal } from "~/widgets/kit";
+import { Container, Reveal, displayPhone } from "~/widgets/kit";
 import { SiteHeader } from "~/widgets/siteHeader";
 import { ShopFooter } from "~/widgets/shopFooter";
 import { ServiceCard } from "~/widgets/WorkerPage/serviceCard";
@@ -14,12 +14,6 @@ import type {
 
 
 const CONTACT_LINK = "inline-flex min-h-11 items-center text-body-sm text-primary-text";
-
-/** A US number as (692) 555-0102. Other countries stay in E.164. */
-function displayPhone(e164: string) {
-  const us = e164.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
-  return us ? `(${us[1]}) ${us[2]}-${us[3]}` : e164;
-}
 
 
 function BarberHeader({ worker }: { worker: WorkerLandingPage }) {

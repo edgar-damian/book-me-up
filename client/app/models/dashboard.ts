@@ -130,17 +130,25 @@ export type MyService = {
 export type AppointmentStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
 
 /**
- * One booking at the worker's chair, as the dashboard lists it. starts_at is an
- * absolute instant; the week's timezone puts it on the shop's clock.
+ * One booking at the worker's chair: what its row in the week shows, and what its
+ * detail card adds. Every time is an absolute instant; the week's timezone puts it
+ * on the shop's clock. hold_expires_at is set only while PENDING.
  */
 export type MyAppointment = {
   id: string;
   starts_at: string;
+  ends_at: string;
   duration_min: number;
+  buffer_after_min: number;
   client_name: string;
+  client_phone: string;
+  client_email: string | null;
+  client_notes: string | null;
   service_title: string;
   price_cents: number;
   status: AppointmentStatus;
+  hold_expires_at: string | null;
+  created_at: string;
 };
 
 /**

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 import type { AppointmentStatus, MyAppointment, MyDay, MyWeek } from "~/models/dashboard";
 import { LONG_DAY, TIME, fmtDay, fmtInstant } from "~/widgets/BookingFlow/shared";
 import { Spinner } from "~/widgets/kit";
@@ -9,7 +9,7 @@ import { Spinner } from "~/widgets/kit";
 
 export const ANSWER_FORM = "answer-request";
 
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+export const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 // Whole class strings, so Tailwind finds each one.
 export const STATUS: Record<AppointmentStatus, { label: string; chip: string }> = {
@@ -46,8 +46,20 @@ export function Label({ text, sending, status }: { text: string; sending: boolea
   );
 }
 
-/** One booking: a two-column block on a phone, one line of the table from md up. */
-function Booking({ appointment: a, timezone }: { appointment: MyAppointment; timezone: string }) {
+/**
+ * One booking: a two-column block on a phone, one line of the table from md up. The
+ * client's name links to the booking's card and stretches over the whole row; the
+ * answer buttons sit above it.
+ */
+function Booking({
+  appointment: a,
+  timezone,
+  chairId,
+}: {
+  appointment: MyAppointment;
+  timezone: string;
+  chairId: string;
+}) {
   const time = fmtInstant(a.starts_at, timezone, TIME);
   const { label, chip } = STATUS[a.status];
   // Held by the row, not its buttons, so a refusal still shows once the row reloads with another status.
@@ -57,13 +69,27 @@ function Booking({ appointment: a, timezone }: { appointment: MyAppointment; tim
   const [step, setStep] = useState<"answer" | "confirm" | "kept">("answer");
 
   return (
-    <li className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 md:flex md:flex-wrap md:items-center md:gap-0 md:px-6 md:py-3">
+    <li
+      className={
+        "relative grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 transition-colors duration-120 ease-standard " +
+        "hover:bg-hover-wash md:flex md:flex-wrap md:items-center md:gap-0 md:px-6 md:py-3"
+      }
+    >
       <div className={`col-start-1 row-start-1 ${TIME_COL}`}>
         <p className="text-body-sm font-medium text-ink tabular-nums">{time}</p>
         <p className="text-caption text-ink-muted">{a.duration_min} min</p>
       </div>
       <div className={`col-start-1 row-start-2 min-w-0 break-words ${WHO_COL}`}>
-        <p className="text-body-sm font-medium text-ink">{a.client_name}</p>
+        <p className="text-body-sm font-medium text-ink">
+          <Link
+            to={`?booking=${a.id}&chair=${chairId}`}
+            preventScrollReset
+            aria-label={`View ${a.client_name} at ${time}`}
+            className="after:absolute after:inset-0"
+          >
+            {a.client_name}
+          </Link>
+        </p>
         <p className="text-caption text-ink-muted">{a.service_title}</p>
       </div>
       <p className={`col-start-2 row-start-2 justify-self-end text-body-sm font-medium text-ink tabular-nums ${PRICE_COL}`}>
@@ -75,7 +101,7 @@ function Booking({ appointment: a, timezone }: { appointment: MyAppointment; tim
       {a.status === "PENDING" ? (
         <answer.Form
           method="post"
-          className={`col-span-2 grid grid-cols-2 gap-2 md:flex md:justify-end ${ACTIONS_COL}`}
+          className={`relative col-span-2 grid grid-cols-2 gap-2 md:flex md:justify-end ${ACTIONS_COL}`}
         >
           <input type="hidden" name="intent" value={ANSWER_FORM} />
           <input type="hidden" name="appointment" value={a.id} />
@@ -145,7 +171,17 @@ function Booking({ appointment: a, timezone }: { appointment: MyAppointment; tim
 }
 
 /** One day's card. The first two days are named Today and Tomorrow. */
-function DayCard({ day, index, timezone }: { day: MyDay; index: number; timezone: string }) {
+function DayCard({
+  day,
+  index,
+  timezone,
+  chairId,
+}: {
+  day: MyDay;
+  index: number;
+  timezone: string;
+  chairId: string;
+}) {
   const title = index === 0 ? "Today" : index === 1 ? "Tomorrow" : fmtDay(day.day, { weekday: "long" });
   const date = fmtDay(day.day, index < 2 ? LONG_DAY : { month: "long", day: "numeric" });
   const count = day.appointments.length;
@@ -178,7 +214,7 @@ function DayCard({ day, index, timezone }: { day: MyDay; index: number; timezone
           </div>
           <ol className="divide-y divide-hairline border-t border-hairline">
             {day.appointments.map((a) => (
-              <Booking key={a.id} appointment={a} timezone={timezone} />
+              <Booking key={a.id} appointment={a} timezone={timezone} chairId={chairId} />
             ))}
           </ol>
         </>
@@ -189,8 +225,8 @@ function DayCard({ day, index, timezone }: { day: MyDay; index: number; timezone
   );
 }
 
-/** The requests still waiting on the worker, then a card per day of the week. */
-export function UpcomingWeek({ week }: { week: MyWeek }) {
+/** The requests still waiting on the worker, then a card per day of the week at the chair showing. */
+export function UpcomingWeek({ week, chairId }: { week: MyWeek; chairId: string }) {
   const requests = week.days.reduce(
     (n, d) => n + d.appointments.filter((a) => a.status === "PENDING").length,
     0,
@@ -208,7 +244,7 @@ export function UpcomingWeek({ week }: { week: MyWeek }) {
       )}
       <div className="mt-6 grid gap-4 md:gap-6">
         {week.days.map((d, i) => (
-          <DayCard key={d.day} day={d} index={i} timezone={week.timezone} />
+          <DayCard key={d.day} day={d} index={i} timezone={week.timezone} chairId={chairId} />
         ))}
       </div>
     </>
