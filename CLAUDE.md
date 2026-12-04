@@ -326,15 +326,18 @@ is why the server's `SlotTaken` must not arrive as a 503.
 
 The dashboard works the same way. `?edit=` opens one part of the setup in the edit dialog,
 and `?chair=` is the shop whose week is showing (else the first one joined), with every
-time on that shop's clock. The header's worker links, the dialog's close, and the action's
-redirect all carry `?chair=`, so editing a setting never switches shops; a new link back to
-`/dashboard` should carry it too. A request's Accept and Reject post from its row through a
+time on that shop's clock. `?week=` pages forward a rolling seven days at a time from today
+(0, the default, up to `LAST_WEEK`, 52, on both sides). The loader reads anything else as
+this week, so a hand-typed value never reaches the API's 422. The header's worker links,
+the dialog's close, and the action's redirect all carry `?chair=` and `?week=` through
+`keepView()` in `widgets/Dashboard/view.ts`, so editing a setting never switches shops or
+weeks; a new link back to `/dashboard` should carry them too. A request's Accept and Reject post from its row through a
 fetcher, and the action answers them with data rather than a redirect, so the page stays
 put. A refused answer goes back without an error status, because React Router skips
 reloading the loaders after an action status of 400 or more, and the row should show what
 became of the booking.
 
-The Requests section above the week lists every booking request still waiting at the shop
+The Requests section above week 0 lists every booking request still waiting at the shop
 showing, from `/booking-requests`, whatever week it falls in; one this week also shows in
 its day card. The reload drops an answered request from that list, so, like the inbox, a
 row answered there stays to show its result, and `UpcomingWeek` keys the section by chair

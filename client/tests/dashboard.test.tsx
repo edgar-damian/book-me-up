@@ -17,9 +17,11 @@ import type {
   MyWorkerProfile,
   TimeOffConflict,
 } from "~/models/dashboard";
+import { LAST_WEEK } from "~/models/dashboard";
 import DashboardRoute, { action, loader } from "~/routes/dashboard";
 import { commitSession, getSession } from "~/sessions.server";
 import type { Editing } from "~/widgets/Dashboard/editDialog";
+import { pageOf } from "~/widgets/Dashboard/view";
 import { expectHeadingOutline } from "./helpers";
 
 const API_URL = "http://api.test";
@@ -323,6 +325,7 @@ describe("dashboard loader", () => {
       chairs: [WAITING, JOINED],
       chair: JOINED,
       week: WEEK,
+      page: 0,
       bookingRequests: NO_BOOKINGS,
       requests: [],
     });
@@ -448,6 +451,36 @@ describe("dashboard loader", () => {
 
     expect(result.data).toMatchObject({ booking: CHRIS.id, chair: FADE_LAB, week: WEEK });
     expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("asks for the week ?week= pages to, without the requests listed on this week only", async () => {
+    const fetchMock = stubApi({
+      "/auth/me": { status: 200, body: ME },
+      "/dashboard/chairs": { status: 200, body: [JOINED] },
+      [`/dashboard/chairs/${JOINED.id}/appointments?week=2`]: { status: 200, body: WEEK },
+      ...NO_REQUESTS,
+    });
+
+    const result = await load(await cookie(3600), "?week=2");
+
+    expect(result.data).toMatchObject({ chair: JOINED, week: WEEK, page: 2, bookingRequests: null });
+    const asked = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(asked).toContain(`${API_URL}/dashboard/chairs/${JOINED.id}/appointments?week=2`);
+    expect(asked.some((url) => url.includes("booking-requests"))).toBe(false);
+  });
+
+  it.each(["abc", "-1", "1.5", "53", "99"])("shows this week for ?week=%s", async (week) => {
+    stubApi({
+      "/auth/me": { status: 200, body: ME },
+      "/dashboard/chairs": { status: 200, body: [JOINED] },
+      [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      ...nothingWaiting([JOINED]),
+      ...NO_REQUESTS,
+    });
+
+    const result = await load(await cookie(3600), `?week=${week}`);
+
+    expect(result.data).toMatchObject({ week: WEEK, page: 0, bookingRequests: NO_BOOKINGS });
   });
 
   it("logs the visitor out when the API rejects the token for the inbox", async () => {
@@ -753,6 +786,14 @@ describe("dashboard action", () => {
     const response = await post(PROFILE_FORM, `?edit=profile&chair=${FADE_LAB.id}`);
 
     expect((response as Response).headers.get("Location")).toBe(`/dashboard?chair=${FADE_LAB.id}`);
+  });
+
+  it("closes the dialog onto the week the dashboard was showing", async () => {
+    stubApi({ "/dashboard/profile": { status: 200, body: PROFILE } });
+
+    const response = await post(PROFILE_FORM, `?edit=profile&chair=${FADE_LAB.id}&week=3`);
+
+    expect((response as Response).headers.get("Location")).toBe(`/dashboard?chair=${FADE_LAB.id}&week=3`);
   });
 
   it("keeps the dialog open with the API's refusal", async () => {
@@ -1071,7 +1112,8 @@ describe("dashboard page", () => {
             chairs,
             chair,
             week: chair && current,
-            bookingRequests: chair && waitingOnAnswer,
+            page: pageOf(params),
+            bookingRequests: chair && pageOf(params) === 0 ? waitingOnAnswer : null,
             requests: waitingToJoin,
           };
         },
@@ -1622,6 +1664,77 @@ describe("dashboard page", () => {
     await waitFor(() => expect(profile).not.toBeInTheDocument());
     const shops = screen.getByRole("navigation", { name: "Shops" });
     expect(within(shops).getByRole("link", { name: "Fade Lab" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("pages forward from this week, with no week before it", async () => {
+    renderPage();
+
+    const weeks = within(await screen.findByRole("navigation", { name: "Weeks" }));
+    expect(weeks.getByText("This week")).toBeInTheDocument();
+    expect(weeks.getByText("Oct 30 – Nov 5")).toBeInTheDocument();
+    expect(weeks.getByRole("link", { name: "Previous week" })).toHaveAttribute("aria-disabled", "true");
+    expect(weeks.getByRole("link", { name: "Next week" })).toHaveAttribute(
+      "href",
+      `/dashboard?chair=${JOINED.id}&week=1`,
+    );
+  });
+
+  it("goes a week on, then back to this week", async () => {
+    const { user } = renderPage();
+
+    await user.click(await screen.findByRole("link", { name: "Next week" }));
+    const weeks = within(screen.getByRole("navigation", { name: "Weeks" }));
+    expect(await weeks.findByText("Next week")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: /^Today/ })).not.toBeInTheDocument();
+
+    await user.click(weeks.getByRole("link", { name: "Previous week" }));
+    expect(await weeks.findByText("This week")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /^Today/ })).toBeInTheDocument();
+  });
+
+  it("shows a later week without Today, Tomorrow, or the requests", async () => {
+    renderPage("/dashboard?week=2");
+
+    const weeks = within(await screen.findByRole("navigation", { name: "Weeks" }));
+    expect(weeks.getByText("In 2 weeks")).toBeInTheDocument();
+    expect(weeks.getByRole("link", { name: "Previous week" })).toHaveAttribute(
+      "href",
+      `/dashboard?chair=${JOINED.id}&week=1`,
+    );
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).not.toContain("Requests");
+    expect(headings.slice(0, 2)).toEqual(["Friday October 30", "Saturday October 31"]);
+  });
+
+  it("stops at the last week the API serves", async () => {
+    renderPage(`/dashboard?week=${LAST_WEEK}`);
+
+    const weeks = within(await screen.findByRole("navigation", { name: "Weeks" }));
+    expect(weeks.getByRole("link", { name: "Next week" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps the week showing through a booking's card", async () => {
+    const { user } = renderPage("/dashboard?week=2");
+
+    const row = await screen.findByRole("link", { name: /^View Daniel Kim at 9:00\sAM$/ });
+    expect(row).toHaveAttribute("href", `/dashboard?booking=${DANIEL.id}&chair=${JOINED.id}&week=2`);
+    await user.click(row);
+    const card = await opened("Daniel Kim");
+    await user.click(within(card).getByRole("button", { name: "Done" }));
+
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+    expect(within(screen.getByRole("navigation", { name: "Weeks" })).getByText("In 2 weeks")).toBeInTheDocument();
+  });
+
+  it("keeps the week showing in the header's links and the inbox", async () => {
+    renderPage(`/dashboard?chair=${JOINED.id}&week=2`);
+
+    expect(await screen.findByRole("link", { name: "Inbox" })).toHaveAttribute(
+      "href",
+      `/dashboard?inbox&chair=${JOINED.id}&week=2`,
+    );
+    const hours = screen.getAllByRole("link", { name: "Hours" })[0];
+    expect(hours).toHaveAttribute("href", `/dashboard?edit=schedule&chair=${JOINED.id}&week=2`);
   });
 
   it("tells a worker still waiting on their shop", async () => {

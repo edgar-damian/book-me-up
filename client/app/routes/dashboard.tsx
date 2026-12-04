@@ -22,6 +22,7 @@ import { PROFILE_FORM } from "~/widgets/Dashboard/workerProfile";
 import { HOURS_FORM } from "~/widgets/Dashboard/schedule";
 import { SERVICES_FORM } from "~/widgets/Dashboard/services";
 import { TIME_OFF_FORM } from "~/widgets/Dashboard/timeOff";
+import { keepView, pageOf } from "~/widgets/Dashboard/view";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Dashboard" }];
@@ -78,14 +79,21 @@ export async function loader({ request }: Route.LoaderArgs) {
   const chairs = setup ? (setup.chairs ?? []) : ((await apiGet<MyChair[]>(request, token, "/dashboard/chairs")) ?? []);
   const shops = chairs.filter((c) => c.is_active);
   const chair = shops.find((c) => c.id === params.get("chair")) ?? shops.at(0) ?? null;
+  // ?week= pages forward from this week. One the API would refuse shows this week.
+  const page = pageOf(params);
   // The requests to join the shops the worker owns put a count on the inbox.
   // A worker who owns no shop always gets none. Booking requests have no end date,
-  // so one booked past the week still shows before its hold runs out.
+  // so one booked past the week still shows before its hold runs out. They are
+  // listed on this week only.
   const [week, bookingRequests, requests] = await Promise.all([
     chair
-      ? apiGet<MyWeek>(request, token, `/dashboard/chairs/${encodeURIComponent(chair.id)}/appointments`)
+      ? apiGet<MyWeek>(
+          request,
+          token,
+          `/dashboard/chairs/${encodeURIComponent(chair.id)}/appointments${page ? `?week=${page}` : ""}`,
+        )
       : null,
-    chair
+    chair && page === 0
       ? apiGet<MyBookingRequests>(
           request,
           token,
@@ -102,6 +110,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       chairs,
       chair,
       week,
+      page,
       bookingRequests,
       requests: requests ?? [],
     },
@@ -145,9 +154,9 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   // A refusal leaves the dialog open, since the form posted to its own ?edit= URL.
-  // That URL also holds the shop the dashboard was showing, which the redirect keeps.
-  const chair = new URL(request.url).searchParams.get("chair");
-  const back = chair ? `/dashboard?chair=${encodeURIComponent(chair)}` : "/dashboard";
+  // That URL also holds the shop and week the dashboard was showing, which the redirect keeps.
+  const kept = keepView(new URL(request.url).searchParams);
+  const back = kept ? `/dashboard?${kept}` : "/dashboard";
 
   // Time off is saved even over bookings. When it falls on some, the dialog stays
   // open to list them, and the loaders still reload behind it.
@@ -174,6 +183,7 @@ export default function DashboardRoute({ loaderData, actionData }: Route.Compone
       chairs={loaderData.chairs}
       chair={loaderData.chair}
       week={loaderData.week}
+      page={loaderData.page}
       bookingRequests={loaderData.bookingRequests}
       requests={loaderData.requests}
       editing={loaderData.editing}

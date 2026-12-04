@@ -196,6 +196,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
             bookingRequests={null}
             requests={[]}
             inbox={false}
@@ -251,6 +252,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            page={0}
             bookingRequests={null}
             requests={[]}
             inbox={false}
@@ -269,6 +271,34 @@ describe("server rendering", () => {
     expect(html).toContain("Pearl Krabs");
   });
 
+  it("renders a later week and its pager without a browser", () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/dashboard",
+        Component: () => (
+          <Dashboard
+            chairs={[chair]}
+            chair={chair}
+            week={week}
+            page={2}
+            bookingRequests={null}
+            requests={[]}
+            inbox={false}
+            booking={null}
+            editing={null}
+            error={null}
+            conflicts={null}
+          />
+        ),
+      },
+    ]);
+    const html = renderToString(<Stub initialEntries={["/dashboard?week=2"]} />);
+
+    expect(html).toContain("In 2 weeks");
+    expect(html).toContain(`href="/dashboard?chair=${chair.id}&amp;week=1"`);
+    expect(html).toContain("Pearl Krabs");
+  });
+
   it("renders a booking's card on the shop's clock without a browser", () => {
     const [pearl] = week.days[0].appointments;
     const Stub = createRoutesStub([
@@ -279,6 +309,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            page={0}
             bookingRequests={null}
             requests={[]}
             inbox={false}
@@ -307,6 +338,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            page={0}
             bookingRequests={{ timezone: week.timezone, requests: week.days[0].appointments }}
             requests={[]}
             inbox={false}
@@ -355,6 +387,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
             bookingRequests={null}
             requests={[]}
             inbox={false}
@@ -381,6 +414,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
             bookingRequests={null}
             requests={[]}
             inbox={false}
@@ -425,6 +459,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
             bookingRequests={null}
             requests={requests}
             inbox

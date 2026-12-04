@@ -161,11 +161,17 @@ export type MyDay = {
   appointments: MyAppointment[];
 };
 
-/** What GET /dashboard/chairs/{chair}/appointments returns: seven days, today first. */
+/**
+ * What GET /dashboard/chairs/{chair}/appointments?week= returns: seven days, today
+ * first on week 0, each later week starting seven days after the one before.
+ */
 export type MyWeek = {
   timezone: string;
   days: MyDay[];
 };
+
+/** The last ?week= the API accepts. Mirrors LAST_WEEK in supabase/dashboard.py. */
+export const LAST_WEEK = 52;
 
 /**
  * What GET /dashboard/chairs/{chair}/booking-requests returns: the bookings still

@@ -20,6 +20,7 @@ from server.routes.auth import current_user
 from server.supabase import sb_function
 from server.supabase.auth import Caller
 from server.supabase.dashboard import (
+    LAST_WEEK,
     answer_join_request,
     answer_request,
     get_booking_requests,
@@ -966,10 +967,10 @@ def week(db):
     return SimpleNamespace(appointment=appointment, time_off=time_off, bookings=bookings, away=away)
 
 
-def week_at_krusty(db, *hours):
-    """The week at the caller's Krusty Fadez chair, open on these days, as of NOW."""
+def week_at_krusty(db, *hours, week=0):
+    """A week at the caller's Krusty Fadez chair, open on these days, as of NOW."""
     db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True, days=hours)))
-    return get_week(CALLER, UUID(CHAIR_IDS[KRUSTY["id"]]), now_utc=NOW)
+    return get_week(CALLER, UUID(CHAIR_IDS[KRUSTY["id"]]), week=week, now_utc=NOW)
 
 
 def test_week_runs_seven_days_from_the_shops_today(db, week):
@@ -999,6 +1000,39 @@ def test_week_reads_the_callers_bookings_here_between_the_shops_midnights(db, we
     assert away.call_args == call("worker_id", WORKER_ID)
     assert away.return_value.lt.call_args == call("starts", hi)
     assert away.return_value.lt.return_value.gt.call_args == call("ends", lo)
+
+
+def test_a_later_week_starts_seven_days_per_week_after_today(db, week):
+    found = week_at_krusty(db, MONDAY, TUESDAY, week=2)
+
+    assert [d.day for d in found.days] == [SAT_31 + timedelta(days=14 + i) for i in range(7)]
+    assert [d.day_off for d in found.days] == [True, True, False, False, True, True, True]
+    lo, hi = "2026-11-13T12:00:00+00:00", "2026-11-20T12:00:00+00:00"
+    starting = week.appointment.select.return_value.eq.return_value.eq.return_value.gte
+    assert starting.call_args == call("starts_at", lo)
+    assert starting.return_value.lt.call_args == call("starts_at", hi)
+    away = week.time_off.select.return_value.eq.return_value
+    assert away.lt.call_args == call("starts", hi)
+    assert away.lt.return_value.gt.call_args == call("ends", lo)
+
+
+@pytest.mark.parametrize("asked", [0, 2, LAST_WEEK])
+def test_week_route_passes_the_week_on(client, asked):
+    shown = {"timezone": "Pacific/Kwajalein", "days": []}
+    with patch("server.routes.dashboard.get_week", return_value=shown) as read:
+        response = client.get(week_url(), params={"week": asked})
+
+    assert response.status_code == 200
+    assert read.call_args.kwargs == {"week": asked}
+
+
+@pytest.mark.parametrize("asked", ["-1", str(LAST_WEEK + 1), "next"])
+def test_a_week_outside_the_range_is_422(client, asked):
+    with patch("server.routes.dashboard.get_week") as read:
+        response = client.get(week_url(), params={"week": asked})
+
+    assert response.status_code == 422
+    read.assert_not_called()
 
 
 def test_week_files_each_booking_under_the_shops_own_day(db, week):

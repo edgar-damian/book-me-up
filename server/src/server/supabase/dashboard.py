@@ -158,6 +158,8 @@ class _MyServices(BaseModel):
 _MY_SERVICES_COLS = _cols(_MyServices, service=f"service({_cols(MyService)})")
 
 _WEEK_DAYS = 7
+# max_advance_days is at most 365, so week 52 reaches every bookable day.
+LAST_WEEK = 52
 
 
 class _TimeOff(BaseModel):
@@ -789,15 +791,19 @@ def _day_off(
     )
 
 
-def get_week(caller: Caller, chair_id: UUID, *, now_utc: datetime | None = None) -> MyWeek | None:
+def get_week(
+    caller: Caller, chair_id: UUID, *, week: int = 0, now_utc: datetime | None = None
+) -> MyWeek | None:
     """
-    The caller's next seven days at one of their chairs, today first, read as the
-    caller. Days follow the shop's own calendar, so a worker at shops in two time
-    zones can have a different today at each. Cancelled bookings are left out.
+    Seven of the caller's days at one of their chairs, read as the caller. Week 0
+    starts today, week 1 seven days later, and so on. Days follow the shop's own
+    calendar, so a worker at shops in two time zones can have a different today at
+    each. Cancelled bookings are left out.
 
     Args:
         - caller (Caller): from verify_token
         - chair_id (UUID): a chair the caller holds or is waiting on
+        - week (int): how many weeks after this one, from 0 to LAST_WEEK
         - now_utc (datetime | None): override for the current instant
 
     Returns:
@@ -822,9 +828,9 @@ def get_week(caller: Caller, chair_id: UUID, *, now_utc: datetime | None = None)
 
         shop = chair.establishment
         zone = _zone_of(shop)
-        today = now_utc.astimezone(zone).date()
-        lo = _minute_to_instant(today, 0, zone).isoformat()
-        hi = _minute_to_instant(today + timedelta(days=_WEEK_DAYS), 0, zone).isoformat()
+        first = now_utc.astimezone(zone).date() + timedelta(days=_WEEK_DAYS * week)
+        lo = _minute_to_instant(first, 0, zone).isoformat()
+        hi = _minute_to_instant(first + timedelta(days=_WEEK_DAYS), 0, zone).isoformat()
 
         # The worker_id filter matters: appointment_read also shows an owner every
         # booking at their shop.
@@ -860,7 +866,7 @@ def get_week(caller: Caller, chair_id: UUID, *, now_utc: datetime | None = None)
         by_day[appt.starts_at.astimezone(zone).date()].append(appt)
     hours = {d.day_of_week: d for d in chair.worker_schedule_day}
 
-    days = [today + timedelta(days=i) for i in range(_WEEK_DAYS)]
+    days = [first + timedelta(days=i) for i in range(_WEEK_DAYS)]
     return MyWeek(
         timezone=shop.timezone,
         days=[

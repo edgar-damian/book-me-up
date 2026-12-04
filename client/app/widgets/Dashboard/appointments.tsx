@@ -1,12 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useFetcher } from "react-router";
-import type { AppointmentStatus, MyAppointment, MyBookingRequests, MyDay, MyWeek } from "~/models/dashboard";
+import {
+  LAST_WEEK,
+  type AppointmentStatus,
+  type MyAppointment,
+  type MyBookingRequests,
+  type MyDay,
+  type MyWeek,
+} from "~/models/dashboard";
 import { LONG_DAY, TIME, fmtDay, fmtInstant } from "~/widgets/BookingFlow/shared";
-import { Spinner } from "~/widgets/kit";
+import { IconChevronRight, Spinner } from "~/widgets/kit";
+import { view } from "~/widgets/Dashboard/view";
 
-/* The worker's next seven days at one shop, a card per day, after the requests
-   still waiting on them in any week. Every time is put on the shop's clock, so the
-   server render and hydration agree wherever each runs. */
+/* Seven of the worker's days at one shop, a card per day, paged a week at a time.
+   This week also lists the requests still waiting on them in any week. Every time is
+   put on the shop's clock, so the server render and hydration agree wherever each runs. */
 
 export const ANSWER_FORM = "answer-request";
 
@@ -14,6 +22,7 @@ export const money = new Intl.NumberFormat("en-US", { style: "currency", currenc
 /** A moment on the shop's clock, e.g. "Oct 30, 8:30 AM". Also the booking card's. */
 export const STAMP: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
 const SHORT_DAY: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" };
+const RANGE_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
 
 type Answer = "ACCEPTED" | "REJECTED";
 
@@ -62,12 +71,15 @@ function Booking({
   appointment: a,
   timezone,
   chairId,
+  page = 0,
   withDay = false,
   onAnswer,
 }: {
   appointment: MyAppointment;
   timezone: string;
   chairId: string;
+  /** The week showing, kept by the link to the card. */
+  page?: number;
   withDay?: boolean;
   /** Called as an answer is sent. */
   onAnswer?: () => void;
@@ -103,7 +115,7 @@ function Booking({
       <div className={`col-start-1 row-start-2 min-w-0 break-words ${WHO_COL}`}>
         <p className="text-body-sm font-medium text-ink">
           <Link
-            to={`?booking=${a.id}&chair=${chairId}`}
+            to={`?booking=${a.id}&${view(chairId, page)}`}
             preventScrollReset
             aria-label={`View ${a.client_name} ${when}`}
             className="after:absolute after:inset-0"
@@ -258,15 +270,17 @@ function BookingRequests({ requests, chairId }: { requests: MyBookingRequests; c
   );
 }
 
-/** One day's card. The first two days are named Today and Tomorrow. */
+/** One day's card. index counts days from today, so only today and tomorrow are named that. */
 function DayCard({
   day,
   index,
+  page,
   timezone,
   chairId,
 }: {
   day: MyDay;
   index: number;
+  page: number;
   timezone: string;
   chairId: string;
 }) {
@@ -293,7 +307,7 @@ function DayCard({
           <ColumnLabels time="Time" />
           <ol className="divide-y divide-hairline border-t border-hairline">
             {day.appointments.map((a) => (
-              <Booking key={a.id} appointment={a} timezone={timezone} chairId={chairId} />
+              <Booking key={a.id} appointment={a} timezone={timezone} chairId={chairId} page={page} />
             ))}
           </ol>
         </>
@@ -304,16 +318,70 @@ function DayCard({
   );
 }
 
+const PAGE_LINK = "grid size-11 shrink-0 place-items-center rounded-md transition-colors duration-120 ease-standard";
+
+/** A ghost icon link to another week, or the same icon faded when there is none that way. */
+function PageLink({ to, label, children }: { to: string | null; label: string; children: ReactNode }) {
+  if (to === null) {
+    return (
+      <span role="link" aria-disabled="true" aria-label={label} className={`${PAGE_LINK} text-ink-faint`}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link
+      to={to}
+      preventScrollReset
+      aria-label={label}
+      className={`${PAGE_LINK} text-ink hover:bg-hover-wash active:bg-press-wash`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Which week is showing, with links a week back and a week on. Weeks run forward from this one only. */
+function WeekPager({ week, page, chairId }: { week: MyWeek; page: number; chairId: string }) {
+  const first = week.days.at(0)?.day;
+  const last = week.days.at(-1)?.day;
+  const name = page === 0 ? "This week" : page === 1 ? "Next week" : `In ${page} weeks`;
+
+  return (
+    <nav aria-label="Weeks" className="flex items-center justify-between gap-2">
+      <PageLink to={page > 0 ? `?${view(chairId, page - 1)}` : null} label="Previous week">
+        <IconChevronRight className="size-5 rotate-180" />
+      </PageLink>
+      <p aria-live="polite" className="text-center">
+        <span className="block text-title text-ink">{name}</span>
+        {first && last && (
+          <span className="block text-body-sm text-ink-muted">
+            {fmtDay(first, RANGE_DAY)} – {fmtDay(last, RANGE_DAY)}
+          </span>
+        )}
+      </p>
+      <PageLink to={page < LAST_WEEK ? `?${view(chairId, page + 1)}` : null} label="Next week">
+        <IconChevronRight className="size-5" />
+      </PageLink>
+    </nav>
+  );
+}
+
 /**
- * The requests still waiting on the worker in any week, then a card per day of the
- * week at the chair showing. A request this week shows in both.
+ * On this week, the requests still waiting on the worker in any week. Then which
+ * week is showing and a card per day of it at the chair. A request this week shows
+ * in both.
  */
 export function UpcomingWeek({
   week,
+  page,
   requests,
   chairId,
 }: {
   week: MyWeek;
+  /** How many weeks after this one the week showing is. */
+  page: number;
+  /** Null on any week but this one. */
   requests: MyBookingRequests | null;
   chairId: string;
 }) {
@@ -321,8 +389,16 @@ export function UpcomingWeek({
     <div className="mt-6 grid gap-4 md:gap-6">
       {/* Keyed by chair, so a row kept after its answer doesn't follow to another shop. */}
       {requests && <BookingRequests key={chairId} requests={requests} chairId={chairId} />}
+      <WeekPager week={week} page={page} chairId={chairId} />
       {week.days.map((d, i) => (
-        <DayCard key={d.day} day={d} index={i} timezone={week.timezone} chairId={chairId} />
+        <DayCard
+          key={d.day}
+          day={d}
+          index={page * 7 + i}
+          page={page}
+          timezone={week.timezone}
+          chairId={chairId}
+        />
       ))}
     </div>
   );
