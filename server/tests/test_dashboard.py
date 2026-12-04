@@ -20,8 +20,10 @@ from server.routes.auth import current_user
 from server.supabase import sb_function
 from server.supabase.auth import Caller
 from server.supabase.dashboard import (
+    LAST_WEEK,
     answer_join_request,
     answer_request,
+    get_booking_requests,
     get_time_off,
     get_week,
     request_chair,
@@ -965,10 +967,10 @@ def week(db):
     return SimpleNamespace(appointment=appointment, time_off=time_off, bookings=bookings, away=away)
 
 
-def week_at_krusty(db, *hours):
-    """The week at the caller's Krusty Fadez chair, open on these days, as of NOW."""
+def week_at_krusty(db, *hours, week=0):
+    """A week at the caller's Krusty Fadez chair, open on these days, as of NOW."""
     db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True, days=hours)))
-    return get_week(CALLER, UUID(CHAIR_IDS[KRUSTY["id"]]), now_utc=NOW)
+    return get_week(CALLER, UUID(CHAIR_IDS[KRUSTY["id"]]), week=week, now_utc=NOW)
 
 
 def test_week_runs_seven_days_from_the_shops_today(db, week):
@@ -998,6 +1000,39 @@ def test_week_reads_the_callers_bookings_here_between_the_shops_midnights(db, we
     assert away.call_args == call("worker_id", WORKER_ID)
     assert away.return_value.lt.call_args == call("starts", hi)
     assert away.return_value.lt.return_value.gt.call_args == call("ends", lo)
+
+
+def test_a_later_week_starts_seven_days_per_week_after_today(db, week):
+    found = week_at_krusty(db, MONDAY, TUESDAY, week=2)
+
+    assert [d.day for d in found.days] == [SAT_31 + timedelta(days=14 + i) for i in range(7)]
+    assert [d.day_off for d in found.days] == [True, True, False, False, True, True, True]
+    lo, hi = "2026-11-13T12:00:00+00:00", "2026-11-20T12:00:00+00:00"
+    starting = week.appointment.select.return_value.eq.return_value.eq.return_value.gte
+    assert starting.call_args == call("starts_at", lo)
+    assert starting.return_value.lt.call_args == call("starts_at", hi)
+    away = week.time_off.select.return_value.eq.return_value
+    assert away.lt.call_args == call("starts", hi)
+    assert away.lt.return_value.gt.call_args == call("ends", lo)
+
+
+@pytest.mark.parametrize("asked", [0, 2, LAST_WEEK])
+def test_week_route_passes_the_week_on(client, asked):
+    shown = {"timezone": "Pacific/Kwajalein", "days": []}
+    with patch("server.routes.dashboard.get_week", return_value=shown) as read:
+        response = client.get(week_url(), params={"week": asked})
+
+    assert response.status_code == 200
+    assert read.call_args.kwargs == {"week": asked}
+
+
+@pytest.mark.parametrize("asked", ["-1", str(LAST_WEEK + 1), "next"])
+def test_a_week_outside_the_range_is_422(client, asked):
+    with patch("server.routes.dashboard.get_week") as read:
+        response = client.get(week_url(), params={"week": asked})
+
+    assert response.status_code == 422
+    read.assert_not_called()
 
 
 def test_week_files_each_booking_under_the_shops_own_day(db, week):
@@ -1103,6 +1138,137 @@ def test_week_at_a_shop_with_an_unknown_time_zone_is_503(client, db, week):
 
     assert client.get(week_url()).status_code == 503
     week.appointment.select.assert_not_called()
+
+
+def booking_requests_url(chair_id=CHAIR_IDS[KRUSTY["id"]]):
+    return f"/dashboard/chairs/{chair_id}/booking-requests"
+
+
+@pytest.fixture
+def pending_bookings(db):
+    """The PENDING bookings a booking requests read finds, none unless a test fills them."""
+    appointment = db.tables["appointment"]
+    found = appointment.select.return_value.eq.return_value.eq.return_value.eq.return_value
+    found = found.gt.return_value.order.return_value
+    found.execute.return_value = rows()
+    return SimpleNamespace(appointment=appointment, found=found)
+
+
+def booking_requests_at_krusty(db):
+    """The booking requests at the caller's Krusty Fadez chair, as of NOW."""
+    db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True, days=[MONDAY])))
+    return get_booking_requests(CALLER, UUID(CHAIR_IDS[KRUSTY["id"]]), now_utc=NOW)
+
+
+def test_booking_requests_read_the_callers_pending_bookings_here_from_now_on(db, pending_bookings):
+    booking_requests_at_krusty(db)
+
+    by_worker = pending_bookings.appointment.select.return_value.eq
+    at_shop = by_worker.return_value.eq
+    pending = at_shop.return_value.eq
+    upcoming = pending.return_value.gt
+    assert pending_bookings.appointment.select.call_args == call(ROW_COLS)
+    assert by_worker.call_args == call("worker_id", WORKER_ID)
+    assert at_shop.call_args == call("establishment_id", KRUSTY["id"])
+    assert pending.call_args == call("status", "PENDING")
+    assert upcoming.call_args == call("starts_at", "2026-10-30T13:00:00+00:00")
+    assert upcoming.return_value.order.call_args == call("starts_at")
+    upcoming.return_value.lt.assert_not_called()
+
+
+def test_booking_requests_reach_past_the_week(db, pending_bookings):
+    hold = {"hold_expires_at": "2026-10-31T13:00:00+00:00"}
+    soon = booking(at_krusty(MON_2, "09:00"), "PENDING", **hold)
+    later = booking(
+        at_krusty(SAT_31 + timedelta(days=21), "10:00"),
+        "PENDING",
+        id="00000007-0000-4000-8000-000000000002",
+        **hold,
+    )
+    pending_bookings.found.execute.return_value = rows(soon, later)
+
+    found = booking_requests_at_krusty(db)
+
+    assert found.timezone == "Pacific/Kwajalein"
+    assert [str(r.id) for r in found.requests] == [soon["id"], later["id"]]
+    assert found.requests[1].starts_at.astimezone(KWAJALEIN).date() == date(2026, 11, 21)
+
+
+def test_no_booking_requests_is_an_empty_list(client, db, pending_bookings):
+    db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True)))
+
+    response = client.get(booking_requests_url())
+
+    assert response.status_code == 200
+    assert response.json() == {"timezone": "Pacific/Kwajalein", "requests": []}
+
+
+def test_booking_requests_send_what_a_row_and_its_card_show(client, db, pending_bookings):
+    db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True)))
+    pending_bookings.found.execute.return_value = rows(
+        booking(
+            at_krusty(SAT_31 + timedelta(days=14), "10:00"),
+            "PENDING",
+            client_phone="+16925552003",
+            client_notes="Meow.",
+            hold_expires_at="2026-10-31T13:00:00+00:00",
+        )
+    )
+
+    response = client.get(booking_requests_url())
+
+    assert response.status_code == 200
+    [listed] = response.json()["requests"]
+    assert set(listed) == ROW_KEYS
+    assert listed["status"] == "PENDING"
+    assert datetime.fromisoformat(listed["hold_expires_at"]) == datetime(
+        2026, 10, 31, 13, 0, tzinfo=UTC
+    )
+    assert (listed["client_phone"], listed["client_notes"]) == ("+16925552003", "Meow.")
+
+
+@pytest.mark.parametrize(
+    ("held", "chair_id"),
+    [
+        (mine(chair(KRUSTY, is_active=True)), NEW_CHAIR),
+        (mine(chair(KRUSTY, ended_at="2025-06-01T00:00:00+00:00")), CHAIR_IDS[KRUSTY["id"]]),
+        (None, CHAIR_IDS[KRUSTY["id"]]),
+    ],
+    ids=["someone-elses-chair", "ended-chair", "no-profile"],
+)
+def test_booking_requests_at_a_chair_the_caller_doesnt_hold_are_404(
+    client, db, pending_bookings, held, chair_id
+):
+    db.read.execute.return_value = rows() if held is None else rows(held)
+
+    response = client.get(booking_requests_url(chair_id))
+
+    assert response.status_code == 404
+    pending_bookings.appointment.select.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("outcome", "code"),
+    [
+        ({"side_effect": APIError({"code": "PGRST303", "message": "JWT expired"})}, 401),
+        ({"side_effect": APIError({"code": "42501", "message": "permission denied"})}, 503),
+        ({"return_value": rows({"id": "00000007-0000-4000-8000-000000000001"})}, 503),
+    ],
+    ids=["token-rejected", "query-failed", "schema-mismatch"],
+)
+def test_booking_requests_failures(client, db, pending_bookings, outcome, code):
+    db.read.execute.return_value = rows(mine(chair(KRUSTY, is_active=True)))
+    pending_bookings.found.execute.configure_mock(**outcome)
+
+    assert client.get(booking_requests_url()).status_code == code
+
+
+def test_booking_requests_at_a_shop_with_an_unknown_time_zone_are_503(client, db, pending_bookings):
+    lost = KRUSTY | {"timezone": "Bikini/Bottom"}
+    db.read.execute.return_value = rows(mine(chair(lost, is_active=True)))
+
+    assert client.get(booking_requests_url()).status_code == 503
+    pending_bookings.appointment.select.assert_not_called()
 
 
 APPOINTMENT_ID = "00000007-0000-4000-8000-000000000001"

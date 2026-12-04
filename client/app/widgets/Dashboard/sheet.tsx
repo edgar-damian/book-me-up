@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { keepView } from "~/widgets/Dashboard/view";
 
 /* A dashboard pop-up: a bottom sheet on a phone, a centered card from md up.
    What it holds comes from the URL, so closing is a navigation back to the
@@ -51,14 +52,12 @@ export function Sheet({
   }, []);
 
   // Shuts at once instead of waiting on the dashboard's loader, and keeps the
-  // shop ?chair= names.
+  // shop ?chair= names and the week ?week= pages to.
   function close() {
     if (busy) return;
     dialogRef.current?.close();
-    const chair = params.get("chair");
-    navigate(chair ? `/dashboard?chair=${encodeURIComponent(chair)}` : "/dashboard", {
-      preventScrollReset: true,
-    });
+    const kept = keepView(params);
+    navigate(kept ? `/dashboard?${kept}` : "/dashboard", { preventScrollReset: true });
   }
 
   // Only a press that starts and ends on the scrim closes the dialog: a text

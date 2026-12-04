@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import { Container, Cta, Glyph, Spinner, Wordmark } from "~/widgets/kit";
+import { keepView } from "~/widgets/Dashboard/view";
 
 // Root-relative so each link reaches the landing page's section from any page.
 const NAV_LINKS = [
@@ -84,7 +85,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const chair = useSearchParams()[0].get("chair");
+  const kept = keepView(useSearchParams()[0]);
 
   // makes a shadow on the header AFTER the user scrolls down
   useEffect(() => {
@@ -137,10 +138,8 @@ export function SiteHeader({ company = false, shop = false }: Props) {
     };
   }, [open]);
 
-  // The shop the dashboard shows rides along, so a dialog opened from here keeps it.
-  const shopLinks = chair
-    ? SHOP_LINKS.map((l) => ({ ...l, href: `${l.href}&chair=${encodeURIComponent(chair)}` }))
-    : SHOP_LINKS;
+  // The shop and week the dashboard shows ride along, so a dialog opened from here keeps them.
+  const shopLinks = kept ? SHOP_LINKS.map((l) => ({ ...l, href: `${l.href}&${kept}` })) : SHOP_LINKS;
   const links: NavItem[] | null = company ? NAV_LINKS : shop ? shopLinks : null;
 
   return (

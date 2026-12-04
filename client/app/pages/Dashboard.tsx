@@ -7,7 +7,8 @@ import { BookingCard } from "~/widgets/Dashboard/bookingCard";
 import { Inbox } from "~/widgets/Dashboard/inbox";
 import { ShopSwitcher } from "~/widgets/Dashboard/shopSwitcher";
 import { UpcomingWeek } from "~/widgets/Dashboard/appointments";
-import type { JoinRequest, MyChair, MyWeek, TimeOffConflict } from "~/models/dashboard";
+import { view } from "~/widgets/Dashboard/view";
+import type { JoinRequest, MyBookingRequests, MyChair, MyWeek, TimeOffConflict } from "~/models/dashboard";
 
 type Props = {
   /** Every shop the worker works at, or has asked to join. */
@@ -15,6 +16,10 @@ type Props = {
   /** The shop whose week is showing, or null until a shop accepts the worker. */
   chair: MyChair | null;
   week: MyWeek | null;
+  /** How many weeks after this one the week showing is, from ?week=. */
+  page: number;
+  /** The bookings at the shop showing still waiting on an answer, in any week. Null after week 0. */
+  bookingRequests: MyBookingRequests | null;
   /** Workers waiting to join the shops the worker owns. */
   requests: JoinRequest[];
   /** The part of the setup the header's links open, from ?edit=. */
@@ -29,14 +34,27 @@ type Props = {
   conflicts: TimeOffConflict[] | null;
 };
 
-export function Dashboard({ chairs, chair, week, requests, editing, inbox, booking, error, conflicts }: Props) {
+export function Dashboard({
+  chairs,
+  chair,
+  week,
+  page,
+  bookingRequests,
+  requests,
+  editing,
+  inbox,
+  booking,
+  error,
+  conflicts,
+}: Props) {
   // formMethod stays "POST" through the redirect that closes the dialog.
   const busy = useNavigation().formMethod === "POST";
   const shops = chairs.filter((c) => c.is_active);
   const waiting = chairs.find((c) => !c.is_active && !c.declined_at);
   const unanswered = requests.length;
-  // A booking no longer in the week, such as one cancelled since, opens nothing.
-  const opened = booking ? week?.days.flatMap((d) => d.appointments).find((a) => a.id === booking) : undefined;
+  // A booking no longer listed, such as one cancelled since, opens nothing.
+  const listed = [...(bookingRequests?.requests ?? []), ...(week?.days.flatMap((d) => d.appointments) ?? [])];
+  const opened = booking ? listed.find((a) => a.id === booking) : undefined;
 
   return (
     <div className="overflow-x-clip bg-canvas-soft text-ink">
@@ -50,9 +68,9 @@ export function Dashboard({ chairs, chair, week, requests, editing, inbox, booki
               )}
               <div className="flex items-center justify-between gap-4">
                 <h1 className="text-heading-2 text-ink">Upcoming appointments</h1>
-                {/* Keeps the shop that is showing, so closing the inbox lands back on it. */}
+                {/* Keeps the shop and week that are showing, so closing the inbox lands back on them. */}
                 <Link
-                  to={chair ? `?inbox&chair=${chair.id}` : "?inbox"}
+                  to={chair ? `?inbox&${view(chair.id, page)}` : "?inbox"}
                   preventScrollReset
                   aria-label={unanswered ? `Inbox, ${unanswered} ${unanswered === 1 ? "request" : "requests"}` : "Inbox"}
                   className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border-input bg-surface text-ink transition-colors duration-120 ease-standard hover:bg-hover-wash active:bg-press-wash"
@@ -69,7 +87,7 @@ export function Dashboard({ chairs, chair, week, requests, editing, inbox, booki
                 </Link>
               </div>
               {week && chair ? (
-                <UpcomingWeek week={week} chairId={chair.id} />
+                <UpcomingWeek week={week} page={page} requests={bookingRequests} chairId={chair.id} />
               ) : (
                 <p className="mt-1 text-body-sm text-ink-secondary">
                   We're waiting for {waiting?.shop.name ?? "your shop"} to approve you.

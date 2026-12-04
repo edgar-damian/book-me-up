@@ -2,15 +2,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { MyAppointment } from "~/models/dashboard";
 import { LONG_DAY, TIME, fmtInstant } from "~/widgets/BookingFlow/shared";
 import { IconCheck, IconCopy, IconMail, IconPhone, displayPhone } from "~/widgets/kit";
-import { STATUS, money } from "~/widgets/Dashboard/appointments";
+import { STAMP, STATUS, money } from "~/widgets/Dashboard/appointments";
 import { SHEET_BUTTON, Sheet } from "~/widgets/Dashboard/sheet";
 
-/* One booking in full, opened from its row in the week by ?booking=. It reads the
-   week the loader already has, with every time on the shop's clock. View-only: a
+/* One booking in full, opened from its row by ?booking=. It reads the week and the
+   requests the loader already has, with every time on the shop's clock. View-only: a
    request is still answered from its row. */
 
 const CONTACT_LINK = "inline-flex min-h-11 items-center gap-2 text-body-sm text-primary-text";
-const STAMP: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
 
 /** One label and its value. */
 function Field({ label, children }: { label: string; children: ReactNode }) {

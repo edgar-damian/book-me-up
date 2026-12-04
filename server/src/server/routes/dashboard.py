@@ -6,7 +6,7 @@ Every route acts as the caller, so RLS decides what each one can read and write.
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from server.models.dashboard import (
     AnsweredJoinRequest,
@@ -15,6 +15,7 @@ from server.models.dashboard import (
     JoinRequest,
     JoinShop,
     MyAppointment,
+    MyBookingRequests,
     MyChair,
     MyService,
     MyTimeOff,
@@ -29,6 +30,7 @@ from server.models.dashboard import (
 from server.routes.auth import _not_signed_in, current_user
 from server.supabase.auth import Caller
 from server.supabase.dashboard import (
+    LAST_WEEK,
     InvalidProfile,
     InvalidService,
     InvalidShop,
@@ -38,6 +40,7 @@ from server.supabase.dashboard import (
     answer_join_request,
     answer_request,
     create_shop,
+    get_booking_requests,
     get_chairs,
     get_join_requests,
     get_profile,
@@ -302,15 +305,20 @@ def write_schedule(
     responses={
         401: {"description": "Missing, invalid, or expired access token"},
         404: {"description": "Not one of the caller's current chairs"},
+        422: {"description": "week is not a whole number from 0 to 52"},
     },
 )
-def read_week(chair_id: UUID, caller: Annotated[Caller, Depends(current_user)]):
+def read_week(
+    chair_id: UUID,
+    caller: Annotated[Caller, Depends(current_user)],
+    week: Annotated[int, Query(ge=0, le=LAST_WEEK, description="Weeks after this one")] = 0,
+):
     """
-    The caller's next seven days at one of their chairs, in the shop's time zone,
-    with their bookings and which days are off.
+    Seven of the caller's days at one of their chairs, in the shop's time zone, with
+    their bookings and which days are off. Week 0 starts today.
     """
     try:
-        week = get_week(caller, chair_id)
+        found = get_week(caller, chair_id, week=week)
     except NotSignedIn:
         raise _not_signed_in()
     except DatabaseUnavailable:
@@ -319,9 +327,37 @@ def read_week(chair_id: UUID, caller: Annotated[Caller, Depends(current_user)]):
             detail="Service temporarily unavailable",
         )
 
-    if week is None:
+    if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such chair")
-    return week
+    return found
+
+
+@router.get(
+    "/chairs/{chair_id}/booking-requests",
+    response_model=MyBookingRequests,
+    responses={
+        401: {"description": "Missing, invalid, or expired access token"},
+        404: {"description": "Not one of the caller's current chairs"},
+    },
+)
+def read_booking_requests(chair_id: UUID, caller: Annotated[Caller, Depends(current_user)]):
+    """
+    The caller's bookings at one of their chairs still waiting on an answer,
+    soonest first, whatever week they fall in, in the shop's time zone.
+    """
+    try:
+        requests = get_booking_requests(caller, chair_id)
+    except NotSignedIn:
+        raise _not_signed_in()
+    except DatabaseUnavailable:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable",
+        )
+
+    if requests is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such chair")
+    return requests
 
 
 @router.put(

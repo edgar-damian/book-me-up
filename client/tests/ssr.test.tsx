@@ -196,6 +196,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -250,6 +252,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            page={0}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -267,6 +271,34 @@ describe("server rendering", () => {
     expect(html).toContain("Pearl Krabs");
   });
 
+  it("renders a later week and its pager without a browser", () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/dashboard",
+        Component: () => (
+          <Dashboard
+            chairs={[chair]}
+            chair={chair}
+            week={week}
+            page={2}
+            bookingRequests={null}
+            requests={[]}
+            inbox={false}
+            booking={null}
+            editing={null}
+            error={null}
+            conflicts={null}
+          />
+        ),
+      },
+    ]);
+    const html = renderToString(<Stub initialEntries={["/dashboard?week=2"]} />);
+
+    expect(html).toContain("In 2 weeks");
+    expect(html).toContain(`href="/dashboard?chair=${chair.id}&amp;week=1"`);
+    expect(html).toContain("Pearl Krabs");
+  });
+
   it("renders a booking's card on the shop's clock without a browser", () => {
     const [pearl] = week.days[0].appointments;
     const Stub = createRoutesStub([
@@ -277,6 +309,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            page={0}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={pearl.id}
@@ -293,6 +327,35 @@ describe("server rendering", () => {
     expect(html).toContain('href="tel:+16925552001"');
     expect(html).toContain("Fade on the sides");
     expect(html).toMatch(/9:00\sAM – 9:45\sAM/);
+  });
+
+  it("renders the requests on the shop's clock without a browser", () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/dashboard",
+        Component: () => (
+          <Dashboard
+            chairs={[chair]}
+            chair={chair}
+            week={week}
+            page={0}
+            bookingRequests={{ timezone: week.timezone, requests: week.days[0].appointments }}
+            requests={[]}
+            inbox={false}
+            booking={null}
+            editing={null}
+            error={null}
+            conflicts={null}
+          />
+        ),
+      },
+    ]);
+    const html = renderToString(<Stub initialEntries={["/dashboard"]} />);
+
+    expect(html).toContain(">Requests</h2>");
+    expect(html).toContain(">Sat, Oct 31<");
+    // The hold runs out at 09:00 UTC, which is already evening in Kwajalein.
+    expect(html).toMatch(/>Expires Oct 31, 9:00\sPM</);
   });
 
   const timeOff = {
@@ -324,6 +387,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -349,6 +414,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -392,6 +459,8 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            page={0}
+            bookingRequests={null}
             requests={requests}
             inbox
             booking={null}
