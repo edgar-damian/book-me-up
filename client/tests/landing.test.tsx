@@ -31,8 +31,7 @@ describe("landing page", () => {
   it("sends every sign-up CTA to the sign-up page", () => {
     renderLanding();
     const ctas = [
-      screen.getByRole("link", { name: "Create my booking link" }),
-      screen.getByRole("link", { name: "Start my 3 free months" }),
+      ...screen.getAllByRole("link", { name: "Create my booking link" }),
       ...screen.getAllByRole("link", { name: "Sign up" }),
     ];
     for (const cta of ctas) expect(cta).toHaveAttribute("href", "/signup");

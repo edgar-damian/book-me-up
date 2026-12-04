@@ -376,18 +376,18 @@ const CAPABILITIES_HEADING = "You make the rules. Your link enforces them.";
 const CAPABILITIES = [
   {
     Icon: IconShieldCheck,
-    title: "Approve every client, or none of them",
-    body: "Screen each request one by one if you're picky, or let the book fill itself while you work. Flip it whenever you feel like it.",
+    title: "You approve every booking",
+    body: "Requests land on your week as pending. Accept or reject from your phone, and the slot stays held while you decide.",
   },
   {
     Icon: IconCalendarOff,
     title: "Close the book whenever you want",
-    body: "Block an hour, an afternoon, or all of August. You go dark everywhere you work at once — no updating three calendars.",
+    body: "Block a day, a long weekend, or a whole month. You control your schedule.",
   },
   {
     Icon: IconTimer,
-    title: "Nobody books you back-to-back",
-    body: "Set breathing room between clients, cap how many you take in a day, and shut off last-minute requests before they land.",
+    title: "No double-booking. Period.",
+    body: "Once a time's taken, it's gone from your link. Even requests you haven't answered yet hold their spot.",
   },
 ];
 
@@ -536,15 +536,16 @@ export function Pricing() {
   );
 }
 
-/* 
-CTA band, currently shows a 3 month promotion
+/*
+CTA band
 */
 
+// { label: "See what works today", href: "#early-access" }.
 const CTA_BAND = {
-  heading: "Set it up tonight. Take bookings tomorrow.",
-  body: "Your first 3 months are free while early pricing lasts. No setup fee, no contract, cancel whenever.",
-  primary: { label: "Start my 3 free months", href: "/signup" },
-  secondary: { label: "See what it costs after", href: "#pricing" },
+  heading: "Set it up tonight. Share your link tomorrow.",
+  body: "Free, start to finish. No card needed.",
+  primary: { label: "Create my booking link", href: "/signup" },
+  secondary: { label: "See how it works", href: "#features" },
 };
 
 export function CtaBand() {
