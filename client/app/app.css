@@ -502,7 +502,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Fragment links (#features, #pricing, …) travel instead of cutting, so a jump
+/* Fragment links (#features, #verticals, …) travel instead of cutting, so a jump
    between sections reads as scrolling rather than as a hard edit. The
    reduced-motion block at the bottom of this file already forces this back to
    `auto`, so it needs no guard of its own.
