@@ -2,13 +2,8 @@ import {
   Container,
   Cta,
   Reveal,
-  IconCalendar,
   IconCalendarOff,
-  IconCheck,
   IconLash,
-  IconLink,
-  IconMenuList,
-  IconNote,
   IconPolish,
   IconScissors,
   IconShieldCheck,
@@ -180,192 +175,63 @@ export function Verticals() {
 }
 
 
-// TODO: whole section has to go. its all bad, should be replaced with screen shots
-// look for `END OF NOTE`
-const FEATURES_HEADING = "Everything a chair needs, nothing it doesn't.";
+/*
+How it works: the three steps from signing up to taking bookings, so a new
+visitor can see how they'd get started. Text only; real screenshots can come
+back here later.
+*/
+const HOW_IT_WORKS_HEADING = "How it works";
 
-function VignetteSchedule() {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-body-sm text-ink">Skin fade</span>
-          <span className="text-caption text-ink-muted">9:00 – 9:30</span>
-        </div>
-      </div>
-      <div className="rounded-lg border border-dashed border-hairline bg-surface-sunken p-3">
-        <span className="text-caption text-ink-muted">
-          10 min buffer · not bookable
-        </span>
-      </div>
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-body-sm text-ink">Beard trim</span>
-          <span className="text-caption text-ink-muted">9:40 – 10:00</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function VignetteServices() {
-  const services = [
-    { name: "Skin fade", meta: "30 min", price: "$35" },
-    { name: "Beard trim + line up", meta: "20 min", price: "$25" },
-    { name: "Full set, gel", meta: "60 min", price: "$60" },
-  ];
-  return (
-    <ul className="flex flex-col gap-2">
-      {services.map((service) => (
-        <li
-          key={service.name}
-          className="flex items-baseline justify-between gap-3 rounded-lg border border-hairline bg-surface p-3"
-        >
-          <span className="text-body-sm text-ink">{service.name}</span>
-          <span className="flex shrink-0 items-baseline gap-3">
-            <span className="text-caption text-ink-muted">{service.meta}</span>
-            <span className="text-body-sm text-ink-secondary">
-              {service.price}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function VignetteLink() {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-hairline bg-surface p-3">
-        <p className="text-eyebrow uppercase text-ink-muted">
-          Your booking link
-        </p>
-        <p className="mt-1 truncate text-body-sm text-primary-text">
-          book-me-up.app/marcus
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {["Instagram bio", "Text it", "QR on the mirror"].map((place) => (
-          <span
-            key={place}
-            className="rounded-pill border border-hairline bg-surface px-2 py-1 text-eyebrow text-ink-secondary"
-          >
-            {place}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function VignetteClient() {
-  return (
-    <div className="rounded-lg border border-hairline bg-surface p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-body-sm text-ink">Marcus D.</span>
-        <span className="text-caption text-ink-muted">(555) 014-2288</span>
-      </div>
-      <p className="mt-2 text-body-sm text-ink-secondary">
-        Prefers a 2 on the sides. Reacts to the blue clipper spray — use the
-        other one.
-      </p>
-      <p className="mt-3 text-eyebrow uppercase text-ink-muted">
-        Private to you
-      </p>
-    </div>
-  );
-}
-
-const FEATURE_ROWS = [
+const STEPS = [
   {
-    Icon: IconCalendar,
-    title: "A calendar that stays honest",
-    body: "Set your hours per shop and your buffer per service. Bookings collide against the buffer, not just the appointment, so back-to-back never means back-to-back.",
-    points: [
-      "Different hours at every shop you work",
-      "Time off blocks you everywhere at once",
-      "Pending holds still occupy the slot",
-    ],
-    Vignette: VignetteSchedule,
+    title: "Set up",
+    body: "Sign up, then join the shop you work at or create your own. Add your hours for each day, with a break if you take one, and the services you offer with their length and price.",
   },
   {
-    Icon: IconMenuList,
-    title: "Your menu travels with you",
-    body: "Services, prices and durations belong to you, not to the shop. Work two chairs and the list is identical at both — change it once.",
-    points: [
-      "One service list across every shop",
-      "Prices are captured at booking time",
-      "Editing a service never rewrites a past quote",
-    ],
-    Vignette: VignetteServices,
+    title: "Share your link",
+    body: "You get your own booking page with your services, prices and bio. Put the link in your bio, and clients pick from the times you're free. They only ever see real openings, and they don't need an account.",
   },
   {
-    Icon: IconLink,
-    title: "One link, everywhere you already are",
-    body: "Put it in your Instagram bio, text it, tape a QR to the mirror. Clients pick a time from what you're actually free for. No app, no account.",
-    points: [
-      "Guests can book without signing up",
-      "Only real openings are ever shown",
-      "Confirmations and reminders send themselves",
-    ],
-    Vignette: VignetteLink,
-  },
-  {
-    Icon: IconNote,
-    title: "Remember every head in your chair",
-    body: "Keep notes on what you did last time and what to avoid. They stay yours — clients never see a word of it.",
-    points: [
-      "Notes are private to you, always",
-      "History follows the client, not the shop",
-      "Repeat clients rebook in a couple of taps",
-    ],
-    Vignette: VignetteClient,
+    title: "Answer requests",
+    body: "New requests show up on your dashboard marked as pending, with the client's name, service and price. Accept or reject them, and your week fills in with the bookings you've accepted.",
   },
 ];
 
-export function FeatureRows() {
+export function HowItWorks() {
   return (
     <section id="features" className="py-16 md:py-24 lg:py-32">
       <Container>
         <h2 className="max-w-2xl font-display text-heading-1 text-ink">
-          {FEATURES_HEADING}
+          {HOW_IT_WORKS_HEADING}
         </h2>
 
-        <div className="mt-12 flex flex-col gap-16 md:gap-24">
-          {FEATURE_ROWS.map(({ Icon, title, body, points, Vignette }, index) => (
-            <Reveal
-              key={title}
-              from={index % 2 === 1 ? "right" : "left"}
-              className="grid items-center gap-8 md:grid-cols-2 md:gap-12"
-            >
-              <div className={index % 2 === 1 ? "md:order-2" : undefined}>
-                <span className="grid size-11 place-items-center rounded-lg border border-hairline bg-surface text-ink-secondary">
-                  <Icon />
-                </span>
-                <h3 className="mt-4 text-heading-2 text-ink">{title}</h3>
-                <p className="mt-3 text-body-md text-ink-secondary">{body}</p>
-                <ul className="mt-4 flex flex-col gap-2">
-                  {points.map((point) => (
-                    <li key={point} className="flex gap-3 text-body-sm text-ink-muted">
-                      <IconCheck className="mt-0.5 size-4 shrink-0 text-primary-text" />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
+        {/* A timeline: each number sits on a hairline that runs down to the
+            next one, so the steps read in order. */}
+        <Reveal stagger className="mt-12 flex max-w-2xl flex-col">
+          {STEPS.map(({ title, body }, index) => {
+            const last = index === STEPS.length - 1;
+            return (
+              <div key={title} className="flex gap-4 md:gap-6">
+                <div className="flex flex-col items-center">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-pill border border-hairline bg-surface text-title text-ink">
+                    {index + 1}
+                  </span>
+                  {!last && (
+                    <span aria-hidden="true" className="my-2 w-px flex-1 bg-hairline" />
+                  )}
+                </div>
+                <div className={last ? "pt-1.5" : "pt-1.5 pb-10"}>
+                  <h3 className="text-heading-3 text-ink">{title}</h3>
+                  <p className="mt-2 text-body-sm text-ink-muted">{body}</p>
+                </div>
               </div>
-
-              <div className="rounded-xl border border-hairline bg-surface-sunken p-6">
-                <Vignette />
-              </div>
-            </Reveal>
-          ))}
-        </div>
+            );
+          })}
+        </Reveal>
       </Container>
     </section>
   );
 }
-// END OF NOTE
 
 /*
 List off some capabilities
@@ -469,7 +335,7 @@ export default function LandingPage() {
       <main>
         <Hero />
         <Verticals />
-        <FeatureRows />
+        <HowItWorks />
         <Capabilities />
         <CtaBand />
       </main>
