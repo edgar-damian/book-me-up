@@ -214,17 +214,25 @@ class MyService(BaseModel):
 
 class MyAppointment(BaseModel):
     """
-    One booking at the caller's chair, as the dashboard lists it. The fields are
-    also the select list, so the client's phone, email, and notes stay unread.
+    One booking at the caller's chair: what its row in the week shows, and what its
+    detail card adds, including how to reach the client. The fields are also the
+    select list. hold_expires_at is set only while PENDING.
     """
 
     id: UUID
     starts_at: AwareDatetime
+    ends_at: AwareDatetime
     duration_min: int
+    buffer_after_min: int
     client_name: str
+    client_phone: str
+    client_email: str | None = None
+    client_notes: str | None = None
     service_title: str
     price_cents: int
     status: Status
+    hold_expires_at: AwareDatetime | None = None
+    created_at: AwareDatetime
 
 
 class MyDay(BaseModel):
