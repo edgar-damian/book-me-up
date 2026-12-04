@@ -73,7 +73,7 @@ describe("site header", () => {
   it("closes when a link in the menu is chosen", async () => {
     const user = renderHeader();
     await user.click(menuButton());
-    await user.click(within(menu()).getByRole("link", { name: "Pricing" }));
+    await user.click(within(menu()).getByRole("link", { name: "Features" }));
 
     expect(menuButton()).toHaveAttribute("aria-expanded", "false");
   });

@@ -419,123 +419,6 @@ export function Capabilities() {
 }
 
 
-/* 
-Pricing section
-*/
-
-const PRICING_HEADING = "Everyone pays for their own chair. Bring friends and it gets cheaper.";
-const PRICING_NOTE =
-  "Early pricing while we're getting off the ground. No setup fee, no contract, cancel whenever.";
-
-const PRICING_PLANS = [
-  {
-    name: "Solo",
-    price: "$20",
-    cadence: "per month",
-    blurb: "You, your book, your clients.",
-    features: [
-      "Your own booking link",
-      "Unlimited services and appointments",
-      "Automatic reminders",
-      "Client notes and history",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: false,
-  },
-  {
-    name: "Shop",
-    price: "$15",
-    cadence: "per person, per month",
-    blurb: "Same setup, $5 off each, when 3+ of you work the same shop.",
-    features: [
-      "Everything in Solo, for each person",
-      "Everyone keeps their own link and calendar",
-      "Optional shop page that lists all of you",
-      "Owner view across the floor, if you want one",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: true,
-  },
-  {
-    name: "Yearly",
-    price: "$150",
-    cadence: "per person, per year",
-    blurb: "Pay once, skip the monthly bill.",
-    features: [
-      "Everything above, billed once a year",
-      "Cheaper than 12 months either way",
-      "Solo or shop, same yearly price",
-      "One less thing to think about",
-    ],
-    cta: { label: "Sign up", href: "/signup" },
-    recommended: false,
-  },
-];
-
-export function Pricing() {
-  return (
-    <section id="pricing" className="py-16 md:py-24 lg:py-32">
-      <Container>
-        <div className="max-w-2xl">
-          <h2 className="font-display text-heading-1 text-ink">
-            {PRICING_HEADING}
-          </h2>
-          <p className="mt-3 text-body-md text-ink-muted">{PRICING_NOTE}</p>
-        </div>
-
-        <Reveal stagger className="mt-12 grid items-start gap-4 md:grid-cols-3">
-          {PRICING_PLANS.map((plan) => (
-            <div
-              key={plan.name}
-              className={`flex flex-col rounded-xl bg-surface p-6 ${
-                plan.recommended
-                  ? "shadow-soft md:-my-4 md:py-10"
-                  : "border border-hairline"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-heading-3 text-ink">{plan.name}</h3>
-                {plan.recommended && (
-                  <span className="rounded-pill bg-primary px-2 py-1 text-eyebrow text-on-primary">
-                    Recommended
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-1 text-body-sm text-ink-muted">{plan.blurb}</p>
-
-              <p className="mt-6 font-display text-heading-1 text-ink">
-                {plan.price}
-              </p>
-              <p className="text-caption text-ink-muted">{plan.cadence}</p>
-
-              <ul className="mt-6 flex flex-1 flex-col gap-2">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex gap-3 text-body-sm text-ink-secondary"
-                  >
-                    <IconCheck className="mt-0.5 size-4 shrink-0 text-primary-text" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Cta
-                href={plan.cta.href}
-                variant={plan.recommended ? "primary" : "secondary"}
-                className="mt-8"
-              >
-                {plan.cta.label}
-              </Cta>
-            </div>
-          ))}
-        </Reveal>
-      </Container>
-    </section>
-  );
-}
-
 /*
 CTA band
 */
@@ -550,7 +433,7 @@ const CTA_BAND = {
 
 export function CtaBand() {
   return (
-    <section className="py-16 md:py-24 lg:py-32">
+    <section id="get-started" className="py-16 md:py-24 lg:py-32">
       <Container>
         <Reveal className="rounded-2xl bg-deep px-6 py-16 text-center md:px-12 md:py-24">
           <h2 className="mx-auto max-w-2xl font-display text-heading-1 text-on-deep">
@@ -588,7 +471,6 @@ export default function LandingPage() {
         <Verticals />
         <FeatureRows />
         <Capabilities />
-        <Pricing />
         <CtaBand />
       </main>
       <CompanyFooter />
