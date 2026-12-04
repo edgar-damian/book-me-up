@@ -2,7 +2,7 @@ import { data, redirect } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { Dashboard } from "../pages/Dashboard";
 import type { Me } from "~/models/auth";
-import type { JoinRequest, MyChair, MyTimeOff, MyWeek } from "~/models/dashboard";
+import type { JoinRequest, MyBookingRequests, MyChair, MyTimeOff, MyWeek } from "~/models/dashboard";
 import { authorize, toLogin } from "~/auth.server";
 import {
   answerJoinRequest,
@@ -79,10 +79,18 @@ export async function loader({ request }: Route.LoaderArgs) {
   const shops = chairs.filter((c) => c.is_active);
   const chair = shops.find((c) => c.id === params.get("chair")) ?? shops.at(0) ?? null;
   // The requests to join the shops the worker owns put a count on the inbox.
-  // A worker who owns no shop always gets none.
-  const [week, requests] = await Promise.all([
+  // A worker who owns no shop always gets none. Booking requests have no end date,
+  // so one booked past the week still shows before its hold runs out.
+  const [week, bookingRequests, requests] = await Promise.all([
     chair
       ? apiGet<MyWeek>(request, token, `/dashboard/chairs/${encodeURIComponent(chair.id)}/appointments`)
+      : null,
+    chair
+      ? apiGet<MyBookingRequests>(
+          request,
+          token,
+          `/dashboard/chairs/${encodeURIComponent(chair.id)}/booking-requests`,
+        )
       : null,
     apiGet<JoinRequest[]>(request, token, "/dashboard/join-requests"),
   ]);
@@ -94,6 +102,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       chairs,
       chair,
       week,
+      bookingRequests,
       requests: requests ?? [],
     },
     headers ? { headers } : undefined,
@@ -165,6 +174,7 @@ export default function DashboardRoute({ loaderData, actionData }: Route.Compone
       chairs={loaderData.chairs}
       chair={loaderData.chair}
       week={loaderData.week}
+      bookingRequests={loaderData.bookingRequests}
       requests={loaderData.requests}
       editing={loaderData.editing}
       inbox={loaderData.inbox}

@@ -334,9 +334,15 @@ put. A refused answer goes back without an error status, because React Router sk
 reloading the loaders after an action status of 400 or more, and the row should show what
 became of the booking.
 
+The Requests section above the week lists every booking request still waiting at the shop
+showing, from `/booking-requests`, whatever week it falls in; one this week also shows in
+its day card. The reload drops an answered request from that list, so, like the inbox, a
+row answered there stays to show its result, and `UpcomingWeek` keys the section by chair
+so those rows don't follow to another shop.
+
 `?booking=` opens one booking's card (`widgets/Dashboard/bookingCard.tsx`), read from the
-week the loader already has, so `MyAppointment` carries the client's phone, email, and
-notes on every row. Each row's client name links there with `?chair=`, stretched over the
+week and the requests the loader already has, so `MyAppointment` carries the client's
+phone, email, and notes on every row. Each row's client name links there with `?chair=`, stretched over the
 row so the whole row is the target; the Accept/Reject form sits above that link rather
 than inside it.
 

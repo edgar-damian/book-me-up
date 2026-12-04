@@ -168,6 +168,15 @@ export type MyWeek = {
 };
 
 /**
+ * What GET /dashboard/chairs/{chair}/booking-requests returns: the bookings still
+ * waiting on an answer, soonest first, whatever week they fall in.
+ */
+export type MyBookingRequests = {
+  timezone: string;
+  requests: MyAppointment[];
+};
+
+/**
  * What a request's Accept or Reject sends to PUT /dashboard/appointments/{id}/status,
  * where the response is the booking as a MyAppointment, or to
  * PUT /dashboard/join-requests/{id}, where it is an AnsweredJoinRequest.

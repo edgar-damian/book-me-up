@@ -7,7 +7,7 @@ import { BookingCard } from "~/widgets/Dashboard/bookingCard";
 import { Inbox } from "~/widgets/Dashboard/inbox";
 import { ShopSwitcher } from "~/widgets/Dashboard/shopSwitcher";
 import { UpcomingWeek } from "~/widgets/Dashboard/appointments";
-import type { JoinRequest, MyChair, MyWeek, TimeOffConflict } from "~/models/dashboard";
+import type { JoinRequest, MyBookingRequests, MyChair, MyWeek, TimeOffConflict } from "~/models/dashboard";
 
 type Props = {
   /** Every shop the worker works at, or has asked to join. */
@@ -15,6 +15,8 @@ type Props = {
   /** The shop whose week is showing, or null until a shop accepts the worker. */
   chair: MyChair | null;
   week: MyWeek | null;
+  /** The bookings at the shop showing still waiting on an answer, in any week. */
+  bookingRequests: MyBookingRequests | null;
   /** Workers waiting to join the shops the worker owns. */
   requests: JoinRequest[];
   /** The part of the setup the header's links open, from ?edit=. */
@@ -29,14 +31,26 @@ type Props = {
   conflicts: TimeOffConflict[] | null;
 };
 
-export function Dashboard({ chairs, chair, week, requests, editing, inbox, booking, error, conflicts }: Props) {
+export function Dashboard({
+  chairs,
+  chair,
+  week,
+  bookingRequests,
+  requests,
+  editing,
+  inbox,
+  booking,
+  error,
+  conflicts,
+}: Props) {
   // formMethod stays "POST" through the redirect that closes the dialog.
   const busy = useNavigation().formMethod === "POST";
   const shops = chairs.filter((c) => c.is_active);
   const waiting = chairs.find((c) => !c.is_active && !c.declined_at);
   const unanswered = requests.length;
-  // A booking no longer in the week, such as one cancelled since, opens nothing.
-  const opened = booking ? week?.days.flatMap((d) => d.appointments).find((a) => a.id === booking) : undefined;
+  // A booking no longer listed, such as one cancelled since, opens nothing.
+  const listed = [...(bookingRequests?.requests ?? []), ...(week?.days.flatMap((d) => d.appointments) ?? [])];
+  const opened = booking ? listed.find((a) => a.id === booking) : undefined;
 
   return (
     <div className="overflow-x-clip bg-canvas-soft text-ink">
@@ -69,7 +83,7 @@ export function Dashboard({ chairs, chair, week, requests, editing, inbox, booki
                 </Link>
               </div>
               {week && chair ? (
-                <UpcomingWeek week={week} chairId={chair.id} />
+                <UpcomingWeek week={week} requests={bookingRequests} chairId={chair.id} />
               ) : (
                 <p className="mt-1 text-body-sm text-ink-secondary">
                   We're waiting for {waiting?.shop.name ?? "your shop"} to approve you.

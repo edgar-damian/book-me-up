@@ -196,6 +196,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -250,6 +251,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -277,6 +279,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={week}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={pearl.id}
@@ -293,6 +296,34 @@ describe("server rendering", () => {
     expect(html).toContain('href="tel:+16925552001"');
     expect(html).toContain("Fade on the sides");
     expect(html).toMatch(/9:00\sAM – 9:45\sAM/);
+  });
+
+  it("renders the requests on the shop's clock without a browser", () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/dashboard",
+        Component: () => (
+          <Dashboard
+            chairs={[chair]}
+            chair={chair}
+            week={week}
+            bookingRequests={{ timezone: week.timezone, requests: week.days[0].appointments }}
+            requests={[]}
+            inbox={false}
+            booking={null}
+            editing={null}
+            error={null}
+            conflicts={null}
+          />
+        ),
+      },
+    ]);
+    const html = renderToString(<Stub initialEntries={["/dashboard"]} />);
+
+    expect(html).toContain(">Requests</h2>");
+    expect(html).toContain(">Sat, Oct 31<");
+    // The hold runs out at 09:00 UTC, which is already evening in Kwajalein.
+    expect(html).toMatch(/>Expires Oct 31, 9:00\sPM</);
   });
 
   const timeOff = {
@@ -324,6 +355,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -349,6 +381,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            bookingRequests={null}
             requests={[]}
             inbox={false}
             booking={null}
@@ -392,6 +425,7 @@ describe("server rendering", () => {
             chairs={[chair]}
             chair={chair}
             week={null}
+            bookingRequests={null}
             requests={requests}
             inbox
             booking={null}

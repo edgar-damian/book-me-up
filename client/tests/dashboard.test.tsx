@@ -7,6 +7,7 @@ import type {
   AppointmentStatus,
   JoinRequest,
   MyAppointment,
+  MyBookingRequests,
   MyChair,
   MyDay,
   MyService,
@@ -132,6 +133,24 @@ const ETHAN = booking(4, {
   hold_expires_at: "2026-11-01T18:00:00Z",
   created_at: "2026-10-31T18:00:00Z",
 });
+/** A request three weeks out, past the seven days the week shows. */
+const LATER = booking(5, {
+  starts_at: "2026-11-20T18:00:00Z", // 10:00 AM on Friday, November 20
+  ends_at: "2026-11-20T18:45:00Z",
+  duration_min: 45,
+  buffer_after_min: 10,
+  client_name: "Maya Patel",
+  client_phone: "+13105550105",
+  client_email: null,
+  client_notes: null,
+  service_title: "Skin fade",
+  price_cents: 3500,
+  status: "PENDING",
+  hold_expires_at: "2026-10-31T19:00:00Z", // 12:00 PM
+  created_at: "2026-10-30T19:00:00Z",
+});
+/** Every request waiting at the shop, soonest first: two this week and one past it. */
+const REQUESTS: MyBookingRequests = { timezone: "America/Los_Angeles", requests: [CHRIS, ETHAN, LATER] };
 const day = (date: string, appointments: MyAppointment[] = [], day_off = false): MyDay => ({
   day: date,
   day_off,
@@ -210,6 +229,14 @@ const asking = (n: number): JoinRequest[] =>
   }));
 /** The inbox of a worker nobody is asking to join. */
 const NO_REQUESTS = { "/dashboard/join-requests": { status: 200, body: [] } };
+/** No booking waiting on the worker at a shop. */
+const NO_BOOKINGS: MyBookingRequests = { timezone: "America/Los_Angeles", requests: [] };
+const nothingWaiting = (chairs: MyChair[]) =>
+  Object.fromEntries(
+    chairs.map((c) => [`/dashboard/chairs/${c.id}/booking-requests`, { status: 200, body: NO_BOOKINGS }]),
+  );
+/** No booking waiting at either shop the worker has joined. */
+const NOTHING_WAITING = nothingWaiting([JOINED, FADE_LAB]);
 
 beforeEach(() => {
   vi.stubEnv("SESSION_SECRET", "test-secret");
@@ -283,6 +310,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [WAITING, JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       ...NO_REQUESTS,
     });
 
@@ -295,9 +323,10 @@ describe("dashboard loader", () => {
       chairs: [WAITING, JOINED],
       chair: JOINED,
       week: WEEK,
+      bookingRequests: NO_BOOKINGS,
       requests: [],
     });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     for (const [, init] of fetchMock.mock.calls) {
       expect(init?.headers).toEqual({ Authorization: "Bearer access-1" });
     }
@@ -308,6 +337,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       ...NO_REQUESTS,
     });
 
@@ -321,6 +351,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [WAITING, JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       ...NO_REQUESTS,
     });
 
@@ -329,11 +360,43 @@ describe("dashboard loader", () => {
     expect(result.data).toMatchObject({ chair: JOINED, week: WEEK });
   });
 
+  it("asks for the requests waiting at the shop ?chair= names, as the worker", async () => {
+    const path = `/dashboard/chairs/${FADE_LAB.id}/booking-requests`;
+    const fetchMock = stubApi({
+      "/auth/me": { status: 200, body: ME },
+      "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
+      [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
+      [path]: { status: 200, body: REQUESTS },
+      ...NO_REQUESTS,
+    });
+
+    const result = await load(await cookie(3600), `?chair=${FADE_LAB.id}`);
+
+    expect(result.data.bookingRequests).toEqual(REQUESTS);
+    const [, init] = fetchMock.mock.calls.find(([url]) => url === `${API_URL}${path}`)!;
+    expect(init?.headers).toEqual({ Authorization: "Bearer access-1" });
+  });
+
+  it("logs the visitor out when the API rejects the token for the requests", async () => {
+    stubApi({
+      "/auth/me": { status: 200, body: ME },
+      "/dashboard/chairs": { status: 200, body: [JOINED] },
+      [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      [`/dashboard/chairs/${JOINED.id}/booking-requests`]: { status: 401 },
+      ...NO_REQUESTS,
+    });
+
+    const response = await thrown(load(await cookie(3600)));
+
+    expect(response.headers.get("Location")).toBe("/login");
+  });
+
   it("logs the visitor out when the API rejects the token for the week", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 401 },
+      ...NOTHING_WAITING,
       ...NO_REQUESTS,
     });
 
@@ -347,6 +410,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       "/dashboard/join-requests": { status: 200, body: [SQUIDWARD] },
     });
 
@@ -362,6 +426,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       "/dashboard/join-requests": { status: 200, body: [SQUIDWARD] },
     });
 
@@ -375,13 +440,14 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       ...NO_REQUESTS,
     });
 
     const result = await load(await cookie(3600), `?booking=${CHRIS.id}&chair=${FADE_LAB.id}`);
 
     expect(result.data).toMatchObject({ booking: CHRIS.id, chair: FADE_LAB, week: WEEK });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("logs the visitor out when the API rejects the token for the inbox", async () => {
@@ -389,6 +455,7 @@ describe("dashboard loader", () => {
       "/auth/me": { status: 200, body: ME },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
+      ...NOTHING_WAITING,
       "/dashboard/join-requests": { status: 401 },
     });
 
@@ -515,8 +582,8 @@ describe("dashboard loader", () => {
 
     const result = await load(await cookie(3600));
 
-    // No shop has accepted them yet, so there is no week to ask for.
-    expect(result.data).toMatchObject({ editing: null, chair: null, week: null });
+    // No shop has accepted them yet, so there is no week or request to ask for.
+    expect(result.data).toMatchObject({ editing: null, chair: null, week: null, bookingRequests: null });
   });
 
   it("sends a worker their shop declined to /onboarding, even with every step done", async () => {
@@ -544,6 +611,7 @@ describe("dashboard loader", () => {
     ...Object.fromEntries(
       chairs.map((c) => [`/dashboard/chairs/${c.id}/appointments`, { status: 200, body: WEEK }]),
     ),
+    ...nothingWaiting(chairs),
     ...NO_REQUESTS,
   });
 
@@ -928,14 +996,15 @@ describe("dashboard page", () => {
    * follows the URL: the week is at the shop ?chair= names, else the first joined.
    * An answer lands in the stand-in's copy of the week unless it's refused, or
    * hangs, and the action answers it with data the way the real one does. An
-   * answered join request leaves the stand-in's list, as it leaves the API's. Time
-   * off saved over `conflicts` is answered with them, as the real action does.
+   * answered booking or join request leaves the stand-in's list, as it leaves the
+   * API's. Time off saved over `conflicts` is answered with them, as the real action does.
    */
   function renderPage(
     url = "/dashboard",
     {
       chairs = [JOINED],
       week = WEEK,
+      bookingRequests = REQUESTS,
       timeOff = TIME_OFF,
       services = [SKIN_FADE],
       requests = [],
@@ -945,6 +1014,7 @@ describe("dashboard page", () => {
     }: {
       chairs?: MyChair[];
       week?: MyWeek;
+      bookingRequests?: MyBookingRequests;
       timeOff?: MyTimeOff;
       services?: MyService[];
       requests?: JoinRequest[];
@@ -955,6 +1025,7 @@ describe("dashboard page", () => {
   ) {
     const posted: FormData[] = [];
     let current = week;
+    let waitingOnAnswer = bookingRequests;
     let waitingToJoin = requests;
     const pageAction = vi.fn(async ({ request }: { request: Request }) => {
       const form = await request.formData();
@@ -976,6 +1047,10 @@ describe("dashboard page", () => {
             appointments: d.appointments.map((a) => (a.id === form.get("appointment") ? { ...a, status } : a)),
           })),
         };
+        waitingOnAnswer = {
+          ...waitingOnAnswer,
+          requests: waitingOnAnswer.requests.filter((a) => a.id !== form.get("appointment")),
+        };
         return { error: null };
       }
       if (form.get("intent") === "worker-time-off" && conflicts) return { error: null, conflicts };
@@ -996,6 +1071,7 @@ describe("dashboard page", () => {
             chairs,
             chair,
             week: chair && current,
+            bookingRequests: chair && waitingOnAnswer,
             requests: waitingToJoin,
           };
         },
@@ -1011,12 +1087,13 @@ describe("dashboard page", () => {
   const card = async (title: string) =>
     (await screen.findByRole("heading", { level: 2, name: new RegExp(`^${title}`) })).closest("section")!;
 
-  it("lists the week under Upcoming appointments, with the requests waiting", async () => {
+  it("lists the requests waiting, then the week, under Upcoming appointments", async () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { level: 1, name: "Upcoming appointments" })).toBeInTheDocument();
-    expect(screen.getByText(/your response/)).toHaveTextContent("2 requests need your response.");
-    const days = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(within(await card("Requests")).getByText(/your response/)).toHaveTextContent("3 need your response");
+    const [requests, ...days] = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(requests).toBe("Requests");
     expect(days.slice(0, 7)).toEqual([
       "Today Friday, October 30",
       "Tomorrow Saturday, October 31",
@@ -1187,11 +1264,12 @@ describe("dashboard page", () => {
     expect(within(today).getByRole("button", { name: /^Accept Chris Alvarez at 10:00\sAM$/ })).toBeInTheDocument();
     expect(within(today).getByRole("button", { name: /^Reject Chris Alvarez at 10:00\sAM$/ })).toBeInTheDocument();
     expect(within(today).getAllByRole("button")).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(2);
+    // Chris and Ethan in their day cards, and again with Maya under Requests.
+    expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(5);
     expect(screen.queryByRole("button", { name: /cancel/i })).not.toBeInTheDocument();
   });
 
-  it("accepts a request in place, then shows it accepted", async () => {
+  it("accepts a request in place, shows it accepted, and drops it from Requests", async () => {
     const { user, posted } = renderPage();
     const today = await card("Today");
 
@@ -1205,7 +1283,9 @@ describe("dashboard page", () => {
       status: "ACCEPTED",
     });
     expect(within(today).getAllByText("Accepted")).toHaveLength(2);
-    expect(screen.getByText(/your response/)).toHaveTextContent("1 request needs your response.");
+    const requests = await card("Requests");
+    expect(within(requests).queryByText("Chris Alvarez")).not.toBeInTheDocument();
+    expect(within(requests).getByText(/your response/)).toHaveTextContent("2 need your response");
   });
 
   it("asks before rejecting, with focus on Keep, and Keep puts the buttons back", async () => {
@@ -1325,7 +1405,7 @@ describe("dashboard page", () => {
 
   it("links each row to its card at the shop showing, and closes the card on Done", async () => {
     const { user } = renderPage(`/dashboard?chair=${FADE_LAB.id}`, { chairs: [JOINED, FADE_LAB] });
-    const row = await screen.findByRole("link", { name: /^View Ethan Brooks/ });
+    const row = await screen.findByRole("link", { name: /^View Ethan Brooks at/ });
     expect(row).toHaveAttribute("href", `/dashboard?booking=${ETHAN.id}&chair=${FADE_LAB.id}`);
 
     await user.click(row);
@@ -1347,7 +1427,7 @@ describe("dashboard page", () => {
     expect(screen.queryByRole("dialog", { name: "Chris Alvarez" })).not.toBeInTheDocument();
   });
 
-  it("opens no card for a booking no longer in the week", async () => {
+  it("opens no card for a booking no longer listed", async () => {
     renderPage("/dashboard?booking=00000007-0000-4000-8000-000000000009");
 
     await screen.findByRole("heading", { level: 1, name: "Upcoming appointments" });
@@ -1379,16 +1459,131 @@ describe("dashboard page", () => {
   });
 
   it("counts a single request in the singular", async () => {
-    renderPage("/dashboard", { week: { ...WEEK, days: [day("2026-10-30", [DANIEL, CHRIS])] } });
+    renderPage("/dashboard", { bookingRequests: { ...REQUESTS, requests: [LATER] } });
 
-    expect(await screen.findByText(/your response/)).toHaveTextContent("1 request needs your response.");
+    expect(within(await card("Requests")).getByText(/your response/)).toHaveTextContent("1 needs your response");
   });
 
-  it("leaves out the request line when nothing is waiting on the worker", async () => {
-    renderPage("/dashboard", { week: { ...WEEK, days: [day("2026-10-30", [DANIEL, SAM])] } });
+  it("leaves out Requests when nothing is waiting on the worker", async () => {
+    renderPage("/dashboard", { bookingRequests: NO_BOOKINGS });
 
     await screen.findByRole("heading", { level: 1, name: "Upcoming appointments" });
+    expect(screen.queryByRole("heading", { name: "Requests" })).not.toBeInTheDocument();
     expect(screen.queryByText(/your response/)).not.toBeInTheDocument();
+  });
+
+  it("lists every request waiting, soonest first, with its day and when it expires", async () => {
+    renderPage();
+    const rows = within(await card("Requests")).getAllByRole("listitem");
+
+    expect(rows.map((r) => within(r).getByRole("link").textContent)).toEqual([
+      "Chris Alvarez",
+      "Ethan Brooks",
+      "Maya Patel",
+    ]);
+    const maya = within(rows[2]);
+    expect(maya.getByText("Fri, Nov 20")).toBeInTheDocument();
+    expect(maya.getByText(/^10:00\sAM$/)).toBeInTheDocument();
+    expect(maya.getByText("45 min")).toBeInTheDocument();
+    expect(maya.getByText("Skin fade")).toBeInTheDocument();
+    expect(maya.getByText("Pending")).toBeInTheDocument();
+    expect(maya.getByText(/^Expires Oct 31, 12:00\sPM$/)).toBeInTheDocument();
+    expect(maya.getByRole("button", { name: /^Accept Maya Patel on Fri, Nov 20 at 10:00\sAM$/ })).toBeInTheDocument();
+    // Three weeks out, so no day card has her.
+    expect(screen.getAllByText("Maya Patel")).toHaveLength(1);
+  });
+
+  it("shows a request this week in its day card too, without the expiry", async () => {
+    renderPage();
+
+    expect(within(await card("Requests")).getByText("Chris Alvarez")).toBeInTheDocument();
+    const today = await card("Today");
+    expect(within(today).getByText("Chris Alvarez")).toBeInTheDocument();
+    expect(within(today).queryByText(/^Expires/)).not.toBeInTheDocument();
+  });
+
+  it("accepts from Requests, and the row stays to show it accepted", async () => {
+    const { user, posted } = renderPage();
+    const requests = await card("Requests");
+
+    await user.click(within(requests).getByRole("button", { name: /^Accept Chris Alvarez on Fri, Oct 30/ }));
+
+    await waitFor(() => expect(within(requests).getByText(/your response/)).toHaveTextContent("2 need your response"));
+    expect(posted).toHaveLength(1);
+    expect(posted[0].get("appointment")).toBe(CHRIS.id);
+    const chris = within(within(requests).getAllByRole("listitem")[0]);
+    expect(chris.getByText("Chris Alvarez")).toBeInTheDocument();
+    expect(chris.getByText("Accepted")).toBeInTheDocument();
+    expect(chris.queryByRole("button")).not.toBeInTheDocument();
+    expect(chris.queryByText(/^Expires/)).not.toBeInTheDocument();
+    expect(within(await card("Today")).getAllByText("Accepted")).toHaveLength(2);
+  });
+
+  it("rejects from Requests once confirmed, and the row stays to show it rejected", async () => {
+    const { user, posted } = renderPage();
+    const requests = await card("Requests");
+
+    await user.click(within(requests).getByRole("button", { name: /^Reject Maya Patel/ }));
+    await user.click(
+      within(requests).getByRole("button", { name: /^Reject request from Maya Patel on Fri, Nov 20 at 10:00\sAM$/ }),
+    );
+
+    await waitFor(() => expect(within(requests).getByText(/your response/)).toHaveTextContent("2 need your response"));
+    expect(posted[0].get("status")).toBe("REJECTED");
+    const maya = within(within(requests).getAllByRole("listitem")[2]);
+    expect(maya.getByText("Maya Patel")).toBeInTheDocument();
+    expect(maya.getByText("Rejected")).toBeInTheDocument();
+  });
+
+  it("says All answered once every request left was answered from Requests", async () => {
+    const { user } = renderPage("/dashboard", { bookingRequests: { ...REQUESTS, requests: [LATER] } });
+    const requests = await card("Requests");
+
+    await user.click(within(requests).getByRole("button", { name: /^Accept Maya Patel/ }));
+
+    await waitFor(() => expect(within(requests).getByText("All answered")).toBeInTheDocument());
+    expect(within(requests).getByText("Accepted")).toBeInTheDocument();
+  });
+
+  it("shows a refused answer on its own Requests row", async () => {
+    const { user } = renderPage("/dashboard", { refusal: "This request was already answered" });
+    const requests = await card("Requests");
+
+    await user.click(within(requests).getByRole("button", { name: /^Accept Maya Patel/ }));
+
+    const maya = within(requests).getAllByRole("listitem")[2];
+    expect(await within(maya).findByRole("alert")).toHaveTextContent("This request was already answered");
+    expect(within(requests).getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("links a request past the week to its card", async () => {
+    const { user } = renderPage();
+    const link = within(await card("Requests")).getByRole("link", {
+      name: /^View Maya Patel on Fri, Nov 20 at 10:00\sAM$/,
+    });
+    expect(link).toHaveAttribute("href", `/dashboard?booking=${LATER.id}&chair=${JOINED.id}`);
+
+    await user.click(link);
+
+    const sheet = within(await opened("Maya Patel"));
+    expect(sheet.getByText("Friday, November 20")).toBeInTheDocument();
+    expect(sheet.getByText("Request expires")).toBeInTheDocument();
+  });
+
+  it("starts Requests over at another shop, without the rows kept here", async () => {
+    const { user } = renderPage("/dashboard", { chairs: [JOINED, FADE_LAB] });
+    const requests = await card("Requests");
+    await user.click(within(requests).getByRole("button", { name: /^Accept Maya Patel/ }));
+    await waitFor(() => expect(within(requests).getByText("Accepted")).toBeInTheDocument());
+
+    await user.click(within(screen.getByRole("navigation", { name: "Shops" })).getByRole("link", { name: "Fade Lab" }));
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("navigation", { name: "Shops" })).getByRole("link", { name: "Fade Lab" }),
+      ).toHaveAttribute("aria-current", "true"),
+    );
+    expect(within(await card("Requests")).queryByText("Maya Patel")).not.toBeInTheDocument();
   });
 
   it("links each shop for a worker at more than one, and marks the one showing", async () => {
