@@ -42,6 +42,13 @@ describe("landing page", () => {
     expect(document.querySelector('a[href="/waitlist"]')).toBeNull();
   });
 
+  it("links to the search page", () => {
+    renderLanding();
+    const links = screen.getAllByRole("link", { name: "Search" });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveAttribute("href", "/search");
+  });
+
   it("sends every Log in link to the login page", () => {
     renderLanding();
     const links = screen.getAllByRole("link", { name: "Log in" });
