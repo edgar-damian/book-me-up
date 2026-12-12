@@ -295,6 +295,7 @@ describe("dashboard loader", () => {
   it("asks /auth/me with the token, and leaves a fresh cookie alone", async () => {
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [] },
       ...NO_REQUESTS,
     });
@@ -310,6 +311,7 @@ describe("dashboard loader", () => {
   it("shows the week at the first shop the worker has joined, as the worker", async () => {
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [WAITING, JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -328,8 +330,9 @@ describe("dashboard loader", () => {
       page: 0,
       bookingRequests: NO_BOOKINGS,
       requests: [],
+      workerSlug: "ada-cuts",
     });
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     for (const [, init] of fetchMock.mock.calls) {
       expect(init?.headers).toEqual({ Authorization: "Bearer access-1" });
     }
@@ -338,6 +341,7 @@ describe("dashboard loader", () => {
   it("shows the week at the shop ?chair= names", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -352,6 +356,7 @@ describe("dashboard loader", () => {
   it("shows the first shop when ?chair= names a request still waiting", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [WAITING, JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -367,6 +372,7 @@ describe("dashboard loader", () => {
     const path = `/dashboard/chairs/${FADE_LAB.id}/booking-requests`;
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
       [path]: { status: 200, body: REQUESTS },
@@ -383,6 +389,7 @@ describe("dashboard loader", () => {
   it("logs the visitor out when the API rejects the token for the requests", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       [`/dashboard/chairs/${JOINED.id}/booking-requests`]: { status: 401 },
@@ -397,6 +404,7 @@ describe("dashboard loader", () => {
   it("logs the visitor out when the API rejects the token for the week", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 401 },
       ...NOTHING_WAITING,
@@ -411,6 +419,7 @@ describe("dashboard loader", () => {
   it("hands the inbox the requests to join the worker's shops, as the worker", async () => {
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -427,6 +436,7 @@ describe("dashboard loader", () => {
   it("opens the inbox for ?inbox, at the shop ?chair= names", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -441,6 +451,7 @@ describe("dashboard loader", () => {
   it("opens a booking's card for ?booking=, from the week it already has", async () => {
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED, FADE_LAB] },
       [`/dashboard/chairs/${FADE_LAB.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -450,12 +461,13 @@ describe("dashboard loader", () => {
     const result = await load(await cookie(3600), `?booking=${CHRIS.id}&chair=${FADE_LAB.id}`);
 
     expect(result.data).toMatchObject({ booking: CHRIS.id, chair: FADE_LAB, week: WEEK });
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it("asks for the week ?week= pages to, without the requests listed on this week only", async () => {
     const fetchMock = stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments?week=2`]: { status: 200, body: WEEK },
       ...NO_REQUESTS,
@@ -472,6 +484,7 @@ describe("dashboard loader", () => {
   it.each(["abc", "-1", "1.5", "53", "99"])("shows this week for ?week=%s", async (week) => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       ...nothingWaiting([JOINED]),
@@ -486,6 +499,7 @@ describe("dashboard loader", () => {
   it("logs the visitor out when the API rejects the token for the inbox", async () => {
     stubApi({
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [JOINED] },
       [`/dashboard/chairs/${JOINED.id}/appointments`]: { status: 200, body: WEEK },
       ...NOTHING_WAITING,
@@ -501,6 +515,7 @@ describe("dashboard loader", () => {
     const fetchMock = stubApi({
       "/auth/refresh": { status: 200, body: RENEWED },
       "/auth/me": { status: 200, body: ME },
+      "/dashboard/profile": { status: 200, body: PROFILE },
       "/dashboard/chairs": { status: 200, body: [] },
       ...NO_REQUESTS,
     });

@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigation } from "react-router";
 import { Container, IconInbox } from "~/widgets/kit";
 import { SiteHeader } from "~/widgets/siteHeader";
 import { CompanyFooter } from "~/widgets/companyFooter";
 import { EditDialog, type Editing } from "~/widgets/Dashboard/editDialog";
-import { BookingCard } from "~/widgets/Dashboard/bookingCard";
+import { BookingCard, CopyButton } from "~/widgets/Dashboard/bookingCard";
 import { Inbox } from "~/widgets/Dashboard/inbox";
 import { ShopSwitcher } from "~/widgets/Dashboard/shopSwitcher";
 import { UpcomingWeek } from "~/widgets/Dashboard/appointments";
@@ -22,6 +23,8 @@ type Props = {
   bookingRequests: MyBookingRequests | null;
   /** Workers waiting to join the shops the worker owns. */
   requests: JoinRequest[];
+  /** The worker's page slug, or null until the page is public. */
+  workerSlug?: string | null;
   /** The part of the setup the header's links open, from ?edit=. */
   editing: Editing | null;
   /** True while the inbox is open, from ?inbox. */
@@ -34,6 +37,23 @@ type Props = {
   conflicts: TimeOffConflict[] | null;
 };
 
+/** One public link and its copy button. The origin is read in the browser, after hydration. */
+function ShareLink({ label, path }: { label: string; path: string }) {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  return (
+    <div className="flex items-center gap-2">
+      <dt className="shrink-0 text-ink-muted">{label}:</dt>
+      <dd className="min-w-0 truncate text-ink">
+        {origin}
+        {path}
+      </dd>
+      <CopyButton text={origin + path} label={`Copy ${label.toLowerCase()}`} />
+    </div>
+  );
+}
+
 export function Dashboard({
   chairs,
   chair,
@@ -41,6 +61,7 @@ export function Dashboard({
   page,
   bookingRequests,
   requests,
+  workerSlug,
   editing,
   inbox,
   booking,
@@ -65,6 +86,12 @@ export function Dashboard({
             <div className="max-w-4xl">
               {chair && shops.length > 1 && (
                 <ShopSwitcher chairs={shops} chair={chair} to={(c) => `?chair=${c.id}`} className="mb-6" />
+              )}
+              {chair && (
+                <dl className="mb-6 text-body-sm">
+                  <ShareLink label="Shop link" path={`/shops/${chair.shop.slug}`} />
+                  {workerSlug && <ShareLink label="Your link" path={`/view-services/${workerSlug}`} />}
+                </dl>
               )}
               <div className="flex items-center justify-between gap-4">
                 <h1 className="text-heading-2 text-ink">Upcoming appointments</h1>

@@ -2,7 +2,7 @@ import { data, redirect } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { Dashboard } from "../pages/Dashboard";
 import type { Me } from "~/models/auth";
-import type { JoinRequest, MyBookingRequests, MyChair, MyTimeOff, MyWeek } from "~/models/dashboard";
+import type { JoinRequest, MyBookingRequests, MyChair, MyTimeOff, MyWeek, MyWorkerProfile } from "~/models/dashboard";
 import { authorize, toLogin } from "~/auth.server";
 import {
   answerJoinRequest,
@@ -85,7 +85,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   // A worker who owns no shop always gets none. Booking requests have no end date,
   // so one booked past the week still shows before its hold runs out. They are
   // listed on this week only.
-  const [week, bookingRequests, requests] = await Promise.all([
+  const [week, bookingRequests, requests, profile] = await Promise.all([
     chair
       ? apiGet<MyWeek>(
           request,
@@ -101,6 +101,7 @@ export async function loader({ request }: Route.LoaderArgs) {
         )
       : null,
     apiGet<JoinRequest[]>(request, token, "/dashboard/join-requests"),
+    setup ? setup.profile : apiGet<MyWorkerProfile>(request, token, "/dashboard/profile"),
   ]);
   return data(
     {
@@ -113,6 +114,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       page,
       bookingRequests,
       requests: requests ?? [],
+      // The worker's page link, once the page is public.
+      workerSlug: profile?.is_active ? profile.slug : null,
     },
     headers ? { headers } : undefined,
   );
@@ -186,6 +189,7 @@ export default function DashboardRoute({ loaderData, actionData }: Route.Compone
       page={loaderData.page}
       bookingRequests={loaderData.bookingRequests}
       requests={loaderData.requests}
+      workerSlug={loaderData.workerSlug}
       editing={loaderData.editing}
       inbox={loaderData.inbox}
       booking={loaderData.booking}

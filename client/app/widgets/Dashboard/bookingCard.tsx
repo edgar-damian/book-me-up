@@ -27,7 +27,7 @@ const notProvided = <span className="text-ink-muted">Not provided</span>;
  * Copies `text`, then shows a check for a moment. Without clipboard access, as over
  * plain HTTP, a press does nothing.
  */
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
