@@ -70,6 +70,15 @@ describe("site header", () => {
     expect(signUp).toHaveFocus();
   });
 
+  it("puts Search after Get Started, in the bar and in the menu", () => {
+    renderHeader();
+    const bar = screen.getByRole("navigation", { name: "Primary" });
+
+    expect(items(bar)).toEqual(["Features", "Who it's for", "Get Started", "Search"]);
+    expect(within(bar).getByRole("link", { name: "Search" })).toHaveAttribute("href", "/search");
+    expect(within(menu()).getByRole("link", { name: "Search" })).toHaveAttribute("href", "/search");
+  });
+
   it("closes when a link in the menu is chosen", async () => {
     const user = renderHeader();
     await user.click(menuButton());

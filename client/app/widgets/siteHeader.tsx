@@ -3,11 +3,12 @@ import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import { Container, Cta, Glyph, Spinner, Wordmark } from "~/widgets/kit";
 import { keepView } from "~/widgets/Dashboard/view";
 
-// Root-relative so each link reaches the landing page's section from any page.
+// Root-relative so each link works from any page.
 const NAV_LINKS = [
   { label: "Features", href: "/#features" },
   { label: "Who it's for", href: "/#verticals" },
   { label: "Get Started", href: "/#get-started" },
+  { label: "Search", href: "/search" },
 ];
 
 type NavItem = { label: string; href: string };
@@ -21,8 +22,8 @@ const SHOP_LINKS: NavItem[] = [
 ];
 
 /** A worker's link goes through Link, so opening a dialog doesn't reload the
- *  dashboard. Company links jump to the landing page's sections, so they stay
- *  plain anchors. */
+ *  dashboard. Company links stay plain anchors, so section links scroll to
+ *  their target. */
 function HeaderLink({
   link,
   inApp,
@@ -160,7 +161,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
 
           {links && (
             <>
-              <nav aria-label="Primary" className="hidden md:block">
+              <nav aria-label="Primary" className="hidden lg:block">
                 <ul className="flex items-center gap-1">
                   {links.map((link) => (
                     <li key={link.label}>
@@ -174,7 +175,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
                 </ul>
               </nav>
 
-              <div className="hidden items-center gap-2 md:flex">
+              <div className="hidden items-center gap-2 lg:flex">
                 {company ? (
                   <>
                     <a
@@ -201,7 +202,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
                 onClick={() => setOpen(true)}
                 aria-label="Open menu"
                 aria-expanded={open}
-                className="grid size-11 place-items-center rounded-md text-ink transition-colors duration-120 ease-standard hover:bg-hover-wash active:bg-press-wash md:hidden"
+                className="grid size-11 place-items-center rounded-md text-ink transition-colors duration-120 ease-standard hover:bg-hover-wash active:bg-press-wash lg:hidden"
               >
                 <Glyph>
                   <path d="M4 7h16M4 12h16M4 17h16" />
@@ -217,7 +218,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
           {/* Mobile drawer. Stays mounted so it can transition; `inert` keeps it out
               of the tab order and off the accessibility tree while closed. */}
           <div
-            className={`fixed inset-0 z-50 bg-ink/40 transition-opacity duration-320 ease-standard md:hidden ${
+            className={`fixed inset-0 z-50 bg-ink/40 transition-opacity duration-320 ease-standard lg:hidden ${
               open ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             onClick={() => setOpen(false)}
@@ -229,7 +230,7 @@ export function SiteHeader({ company = false, shop = false }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className={`fixed inset-y-0 right-0 z-50 flex w-80 max-w-full flex-col bg-surface p-4 transition-transform duration-320 ease-standard md:hidden ${
+            className={`fixed inset-y-0 right-0 z-50 flex w-80 max-w-full flex-col bg-surface p-4 transition-transform duration-320 ease-standard lg:hidden ${
               open ? "translate-x-0" : "translate-x-full"
             }`}
           >
