@@ -279,7 +279,8 @@ def save_profile(caller: Caller, profile: SaveWorkerProfile) -> MyWorkerProfile:
     """
     Updates the caller's worker profile, or creates it when they have none. A new
     profile starts hidden: worker_profile_self_insert refuses any other, and the
-    column defaults to true, so is_active is always sent on insert.
+    column defaults to true, so is_active is always sent on insert. auto_accept is
+    written only when the form sent it, so onboarding never resets it.
 
     Args:
         - caller (Caller): from verify_token
@@ -312,6 +313,8 @@ def save_profile(caller: Caller, profile: SaveWorkerProfile) -> MyWorkerProfile:
         "public_email": email,
         "public_phone": profile.public_phone,
     }
+    if profile.auto_accept is not None:
+        row["auto_accept"] = profile.auto_accept
     with user_db(caller.access_token) as db:
         resp = _run_slug_write(
             db.table("worker_profile").update(row).eq("user_id", caller.user_id),

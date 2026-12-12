@@ -29,6 +29,7 @@ const PROFILE: MyWorkerProfile = {
   public_email: "ada@example.com",
   public_phone: "+15125550100",
   is_active: false,
+  auto_accept: false,
 };
 /** Where a new worker's form starts: their account's name, and a link made from it. */
 const FIRST: SaveWorkerProfile = {
@@ -632,6 +633,7 @@ describe("onboarding page", () => {
     expect(field("First name")).toHaveValue("Ada");
     expect(field("Last name")).toHaveValue("Lovelace");
     expect(field("Email for clients (optional)")).toHaveValue("");
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("flags the empty required fields on Next and posts nothing", async () => {

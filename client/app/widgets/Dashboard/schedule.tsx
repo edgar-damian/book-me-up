@@ -18,7 +18,7 @@ const TIMES = ["start", "end", "break-start", "break-end"] as const;
 
 // The checkbox itself is hidden, so the track beside it shows the state and
 // takes the focus ring the checkbox would have drawn.
-const TRACK =
+export const TRACK =
   "relative h-6 w-11 shrink-0 rounded-pill bg-border-input transition-colors duration-120 ease-standard " +
   "peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 " +
   "peer-focus-visible:outline-focus-ring after:absolute after:top-0.5 after:left-0.5 after:size-5 " +

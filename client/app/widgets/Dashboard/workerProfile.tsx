@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 import { FIELD, Input, toE164, toSlug } from "~/widgets/kit";
+import { TRACK } from "~/widgets/Dashboard/schedule";
 import type { SaveWorkerProfile } from "~/models/dashboard";
 
 /* What a worker's public page shows about them. Inputs stay uncontrolled and
@@ -41,10 +42,13 @@ function tidy(input: HTMLInputElement) {
 export function WorkerProfileForm({
   profile,
   error,
+  autoAccept,
 }: {
   profile: SaveWorkerProfile;
   /** Form-level failure from the last submit, shown at the end of the form. */
   error: string | null;
+  /** The saved auto-accept setting. Onboarding leaves it out, which hides the switch. */
+  autoAccept?: boolean;
 }) {
   const [errors, setErrors] = useState<Errors>({});
 
@@ -139,6 +143,29 @@ export function WorkerProfileForm({
         onBlur={blur}
         error={errors.public_phone}
       />
+
+      {autoAccept !== undefined && (
+        <div>
+          {/* Posted even when the switch is off, so off reads as false rather than as no switch. */}
+          <input type="hidden" name="auto_accept" value="false" />
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+            <span className="text-ink">Accept bookings automatically</span>
+            <input
+              type="checkbox"
+              role="switch"
+              name="auto_accept"
+              value="true"
+              defaultChecked={autoAccept}
+              aria-describedby="auto_accept-help"
+              className="peer sr-only"
+            />
+            <span aria-hidden="true" className={TRACK} />
+          </label>
+          <p id="auto_accept-help" className="mt-1 text-caption text-ink-muted">
+            New bookings are accepted right away. Requests already waiting still need your answer.
+          </p>
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="text-danger-text">

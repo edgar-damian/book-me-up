@@ -110,6 +110,9 @@ async function refusal(
  */
 export async function saveProfile(request: Request, token: string, fd: FormData) {
   const text = (name: string) => String(fd.get(name) ?? "");
+  // The switch posts a hidden "false" before its own "true", so off still
+  // sends a value. No value at all means the form had no switch.
+  const autoAccept = fd.getAll("auto_accept");
   const body: SaveWorkerProfile = {
     slug: text("slug"),
     first_name: text("first_name"),
@@ -117,6 +120,7 @@ export async function saveProfile(request: Request, token: string, fd: FormData)
     bio: text("bio"),
     public_email: text("public_email").trim() || null,
     public_phone: text("public_phone").trim() || null,
+    ...(autoAccept.length > 0 && { auto_accept: autoAccept.includes("true") }),
   };
 
   const res = await apiPut(request, token, "/dashboard/profile", body);

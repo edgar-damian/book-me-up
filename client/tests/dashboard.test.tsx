@@ -43,6 +43,7 @@ const PROFILE: MyWorkerProfile = {
   public_email: "ada@example.com",
   public_phone: "+15125550100",
   is_active: true,
+  auto_accept: false,
 };
 /** Monday, 9:00 to 17:00. */
 const MONDAY = { day_of_week: 1, start_minute: 540, end_minute: 1020, break_start_minute: null, break_end_minute: null };
@@ -817,6 +818,27 @@ describe("dashboard action", () => {
     const result = await post(PROFILE_FORM);
 
     expect(result).toMatchObject({ data: { error: "That link is taken, try another" }, init: { status: 409 } });
+  });
+
+  it.each([
+    { state: "on", posted: ["false", "true"], sent: true },
+    { state: "off", posted: ["false"], sent: false },
+  ])("PUTs auto_accept as $sent when the switch is $state", async ({ posted, sent }) => {
+    const fetchMock = stubApi({ "/dashboard/profile": { status: 200, body: PROFILE } });
+
+    await post([...Object.entries(PROFILE_FORM), ...posted.map((v) => ["auto_accept", v])]);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(init?.body))).toMatchObject({ auto_accept: sent });
+  });
+
+  it("leaves auto_accept out when the form has no switch", async () => {
+    const fetchMock = stubApi({ "/dashboard/profile": { status: 200, body: PROFILE } });
+
+    await post(PROFILE_FORM);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("auto_accept");
   });
 
   it.each(["connect-shop", "go-live"])("refuses the %s form without calling the API", async (intent) => {
@@ -1794,6 +1816,18 @@ describe("dashboard page", () => {
 
     const profile = await opened("Your profile");
     expect(within(profile).getByRole("textbox", { name: "Your link" })).toHaveValue("ada-cuts");
+    expect(within(profile).getByRole("switch", { name: "Accept bookings automatically" })).not.toBeChecked();
+  });
+
+  it("posts the auto-accept switch with the profile on Save", async () => {
+    const { user, posted } = renderPage("/dashboard?edit=profile");
+    const profile = await opened("Your profile");
+
+    await user.click(within(profile).getByRole("switch", { name: "Accept bookings automatically" }));
+    await user.click(within(profile).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0].getAll("auto_accept")).toEqual(["false", "true"]);
   });
 
   it("opens the services, listing what's saved", async () => {
