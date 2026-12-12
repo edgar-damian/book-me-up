@@ -43,9 +43,9 @@ function ShareLink({ label, path }: { label: string; path: string }) {
   useEffect(() => setOrigin(window.location.origin), []);
 
   return (
-    <div className="flex items-center gap-2">
-      <dt className="shrink-0 text-ink-muted">{label}:</dt>
-      <dd className="min-w-0 truncate text-ink">
+    <div className="flex items-center gap-2 px-4 md:px-6">
+      <dt className="w-20 shrink-0 text-ink-muted">{label}:</dt>
+      <dd className="min-w-0 flex-1 truncate text-ink">
         {origin}
         {path}
       </dd>
@@ -88,7 +88,7 @@ export function Dashboard({
                 <ShopSwitcher chairs={shops} chair={chair} to={(c) => `?chair=${c.id}`} className="mb-6" />
               )}
               {chair && (
-                <dl className="mb-6 text-body-sm">
+                <dl className="mb-6 divide-y divide-hairline rounded-lg border border-hairline bg-surface text-body-sm">
                   <ShareLink label="Shop link" path={`/shops/${chair.shop.slug}`} />
                   {workerSlug && <ShareLink label="Your link" path={`/view-services/${workerSlug}`} />}
                 </dl>
