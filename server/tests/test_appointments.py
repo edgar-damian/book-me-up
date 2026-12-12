@@ -78,10 +78,14 @@ def insert():
         yield admin_db.table.return_value.insert
 
 
+def _tomorrow(hour: int, minute: int = 0) -> datetime:
+    day = datetime.now(UTC).date() + timedelta(days=1)
+    return datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
+
+
 def _slot(minute: int = 0) -> str:
     """Tomorrow at 10:00 UTC, which is on the 15 minute grid unless minute moves it off."""
-    day = datetime.now(UTC).date() + timedelta(days=1)
-    return datetime(day.year, day.month, day.day, 10, minute, tzinfo=UTC).isoformat()
+    return _tomorrow(10, minute).isoformat()
 
 
 def _body(first="Pearl", last="Krabs", phone=PHONE, email=None, notes=None, starts_at=None):
@@ -224,6 +228,21 @@ def test_malformed_phone_is_422_before_the_query_layer(client, insert, phone):
 
 def test_slot_off_the_grid_is_409(client, insert):
     assert client.post(URL, json=_body(starts_at=_slot(minute=7))).status_code == 409
+    insert.assert_not_called()
+
+
+def test_a_start_inside_another_bookings_buffer_is_409(client, insert):
+    # Booked 9:00 to 10:00, then a 15 minute buffer to 10:15.
+    with patch.object(booking, "_fetch_busy", return_value=[(_tomorrow(9), _tomorrow(10, 15))]):
+        assert client.post(URL, json=_body(starts_at=_slot())).status_code == 409
+        insert.assert_not_called()
+        assert client.post(URL, json=_body(starts_at=_slot(minute=15))).status_code == 201
+
+
+def test_a_start_whose_own_buffer_reaches_time_off_is_409(client, insert):
+    # 10:00 plus 45 minutes ends at 10:45, where time off starts, so the buffer doesn't fit.
+    with patch.object(booking, "_fetch_busy", return_value=[(_tomorrow(10, 45), _tomorrow(18))]):
+        assert client.post(URL, json=_body()).status_code == 409
     insert.assert_not_called()
 
 
