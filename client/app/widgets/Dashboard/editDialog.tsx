@@ -6,7 +6,7 @@ import { PROFILE_FORM, WorkerProfileForm } from "~/widgets/Dashboard/workerProfi
 import { HOURS_FORM, WorkerHoursForm } from "~/widgets/Dashboard/schedule";
 import { SERVICES_FORM, ServicesForm } from "~/widgets/Dashboard/services";
 import { TIME_OFF_FORM, TimeOffConflicts, TimeOffForm } from "~/widgets/Dashboard/timeOff";
-import type { MyChair, MyService, MyTimeOff, SaveWorkerProfile, TimeOffConflict } from "~/models/dashboard";
+import type { MyChair, MyService, MyTimeOff, MyWorkerProfile, TimeOffConflict } from "~/models/dashboard";
 
 /* One part of a worker's setup, reopened from the dashboard in a Sheet. The
    forms are the onboarding steps' own, and Save submits the open one by id,
@@ -14,7 +14,7 @@ import type { MyChair, MyService, MyTimeOff, SaveWorkerProfile, TimeOffConflict 
 
 /** The part being edited, with only what its form needs. */
 export type Editing =
-  | { edit: "profile"; profile: SaveWorkerProfile }
+  | { edit: "profile"; profile: MyWorkerProfile }
   | {
       edit: "schedule";
       /** Every shop the worker works at, or has asked to join. */
@@ -47,7 +47,9 @@ function EditBody({
   error: string | null;
   conflicts: TimeOffConflict[] | null;
 }) {
-  if (editing.edit === "profile") return <WorkerProfileForm profile={editing.profile} error={error} />;
+  if (editing.edit === "profile") {
+    return <WorkerProfileForm profile={editing.profile} error={error} autoAccept={editing.profile.auto_accept} />;
+  }
   if (editing.edit === "services") return <ServicesForm services={editing.services} error={error} />;
   if (editing.edit === "time-off") {
     return conflicts ? (

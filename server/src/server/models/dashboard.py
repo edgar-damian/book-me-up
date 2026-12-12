@@ -24,7 +24,8 @@ class SaveWorkerProfile(BaseModel):
     """
     What the profile form posts. save_profile tidies the names, bio, and email.
     The slug and phone are checked here because the table's check constraints
-    reject anything else, which would surface as a 503.
+    reject anything else, which would surface as a 503. auto_accept is None from
+    onboarding, which has no switch for it, and None leaves the saved value as is.
     """
 
     slug: str = Field(
@@ -37,6 +38,7 @@ class SaveWorkerProfile(BaseModel):
     bio: str = ""
     public_email: str | None = None
     public_phone: str | None = Field(None, description="E.164", pattern=E164_PATTERN)
+    auto_accept: bool | None = None
 
 
 class MyWorkerProfile(BaseModel):
@@ -52,6 +54,7 @@ class MyWorkerProfile(BaseModel):
     public_email: str | None = None
     public_phone: str | None = None
     is_active: bool
+    auto_accept: bool
 
 
 class JoinShop(BaseModel):

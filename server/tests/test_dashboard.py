@@ -40,8 +40,10 @@ SAVED = {
     "public_email": "ada@example.com",
     "public_phone": "+15125550100",
     "is_active": False,
+    "auto_accept": False,
 }
-BODY = {k: v for k, v in SAVED.items() if k != "is_active"}
+# Shaped like the onboarding form, which has no auto_accept switch.
+BODY = {k: v for k, v in SAVED.items() if k not in ("is_active", "auto_accept")}
 SLUG_TAKEN = APIError(
     {
         "code": "23505",
@@ -126,6 +128,17 @@ def test_put_updates_the_profile_the_caller_has(client, db):
     db.table.update.assert_called_once_with(BODY)
     db.table.update.return_value.eq.assert_called_once_with("user_id", CALLER.user_id)
     db.table.insert.assert_not_called()
+
+
+@pytest.mark.parametrize("auto_accept", [True, False])
+def test_put_writes_auto_accept_when_the_form_sends_it(client, db, auto_accept):
+    db.update.execute.return_value = rows(SAVED | {"auto_accept": auto_accept})
+
+    response = client.put(URL, json=BODY | {"auto_accept": auto_accept})
+
+    assert response.status_code == 200
+    assert response.json()["auto_accept"] is auto_accept
+    db.table.update.assert_called_once_with(BODY | {"auto_accept": auto_accept})
 
 
 def test_put_tidies_the_text_before_writing(client, db):

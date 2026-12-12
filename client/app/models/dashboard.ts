@@ -1,6 +1,7 @@
 /**
  * What the profile form sends to PUT /dashboard/profile. The optional fields
- * are null when left blank.
+ * are null when left blank. auto_accept is left out by onboarding, which has
+ * no switch for it, so the saved value stays.
  */
 export type SaveWorkerProfile = {
   slug: string;
@@ -9,6 +10,7 @@ export type SaveWorkerProfile = {
   bio: string;
   public_email: string | null;
   public_phone: string | null;
+  auto_accept?: boolean;
 };
 
 /**
@@ -23,6 +25,7 @@ export type MyWorkerProfile = {
   public_email: string | null;
   public_phone: string | null;
   is_active: boolean;
+  auto_accept: boolean;
 };
 
 /**
